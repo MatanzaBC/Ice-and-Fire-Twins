@@ -1,0 +1,195 @@
+from levels import LEVELS
+import pygame
+import random
+import time
+import asyncio
+
+pygame.init()
+
+SCREENWIDTH, SCREENHEIGHT = 1280, 800
+screen = pygame.display.set_mode((SCREENWIDTH, SCREENHEIGHT),pygame.SCALED | pygame.FULLSCREEN)
+clock = pygame.time.Clock()
+pygame.mouse.set_visible(False)
+pygame.event.set_grab(False)
+
+class Player:
+    def __init__(self, x, y, filename):
+        img = pygame.image.load(filename)
+        self.scale = 0.25
+        self.image = pygame.transform.scale(img, (int(img.get_width()*self.scale), int(img.get_height()*self.scale)))
+        self.rect = self.image.get_rect()
+        self.rect.bottom = y
+        self.rect.left = x
+        print(self.rect)
+
+        self.x = float(self.rect.left)        #set as floats, rect loses accuracy as int()
+        self.y = float(self.rect.bottom)
+        self.dx = 0
+        self.dy = 0
+        self.is_moving_left = False
+        self.is_moving_right = False
+        self.is_in_air = False
+        self.visible = True
+
+        self.accel = 0.1      # how fast you speed up
+        self.friction = 0.2   #how fast you slow down when no key is held                   ICE IS 0.02
+        self.max_speed = 5     # top horizontal speed
+        self.gravity = 0.3
+        self.jump_acceleration = 10
+    def spawn(self,x,y):                                                                    #spawn/respawn character to beginnign
+            self.x = float(x)
+            self.y = float(y)
+            self.rect.left = x
+            self.rect.bottom = y
+            self.dx = 0
+            self.dy = 0
+    def jump(self):                                                                         #jump
+        if not self.is_in_air:
+            self.dy-=self.jump_acceleration
+    def set_invisible(self):                                                                #set players invisible  LEAVE DO NOTY CHANGE PLEASE
+        self.visible = True
+    def set_visible(self):                                                                  #set players visible
+        self.visible = False
+    def is_on_platform(self, platforms):                                                    #check for floors
+        feet = pygame.Rect(self.rect.left, self.rect.bottom, self.rect.width, 1)
+        for rect in platforms:
+            if rect.colliderect(feet):
+                return rect
+    def update(self, platforms):
+        if self.is_moving_left:                                                             #movement physics based on keys
+            self.dx -= self.accel
+        if self.is_moving_right:
+            self.dx += self.accel
+
+        if self.is_moving_left == self.is_moving_right:                                     #movement when both keys or no keys (cancel out)
+            if self.dx > 0:
+                self.dx = max(0, self.dx - self.friction)
+            elif self.dx < 0:
+                self.dx = min(0, self.dx + self.friction)
+        self.dx = max(-self.max_speed, min(self.max_speed, self.dx))
+
+        self.x += self.dx                                                                   # x axis, and wall collision
+        self.rect.left = round(self.x)
+        for p in platforms:
+            if self.rect.colliderect(p):
+                if self.dx > 0:
+                    self.rect.right = p.left
+                elif self.dx < 0:
+                    self.rect.left = p.right
+                self.x = float(self.rect.left)
+                self.dx = 0
+
+        self.dy = min(self.dy + self.gravity, 15)                                           # cap fall speed (< wall thickness)
+        self.y += self.dy
+        self.rect.bottom = round(self.y)
+        for p in platforms:
+            if self.rect.colliderect(p):
+                if self.dy > 0:
+                    self.rect.bottom = p.top
+                elif self.dy < 0:
+                    self.rect.top = p.bottom
+                self.y = float(self.rect.bottom)
+                self.dy = 0
+
+        self.is_in_air = self.is_on_platform(platforms) == None
+    def draw(self):
+        if self.visible:
+            screen.blit(self.image, self.rect)
+
+class MainScreen:
+    def __init__(self):
+        self.font = pygame.font.SysFont(None, 48)
+
+    def draw(self):
+        screen.fill((20, 20, 40))
+        text = self.font.render("Press M to play/ESC to quit", True, (255, 255, 255))
+        screen.blit(text, text.get_rect(center=(SCREENWIDTH // 2, SCREENHEIGHT // 2)))
+
+class Platforms:
+    def __init__(self, level):
+        walls = [
+            pygame.Rect(-20, -10, 20, SCREENHEIGHT+20),           # left
+            pygame.Rect(-10, SCREENHEIGHT, SCREENWIDTH+20, 20),   # bottom
+            pygame.Rect(SCREENWIDTH, -10, 20, SCREENHEIGHT+20),   # right
+            pygame.Rect(-10, -20, SCREENWIDTH+20, 20),            # top
+        ]
+        level_rects = [pygame.Rect(*p) for p in level["platforms"]]
+        self.rects = walls + level_rects
+
+    def draw_platforms(self):
+        for rectangle in self.rects:
+            pygame.draw.rect(screen, (0, 0, 0), rectangle)
+
+class Coin:
+    def __init__(self, level):
+        self.coin_height = 50
+        self.coin_width = 25
+        self.coins = [pygame.Rect((x,y,self.coin_width,self.coin_height)) for x,y in level["coins"]]
+    def draw_coins(self):
+        for rectangle in self.coins:
+            pygame.draw.rect(screen, (0, 0, 0), rectangle)
+
+class Game:
+    def __init__(self):
+        self.player1 = Player(0, 0, "animations/blue_player.png")
+        self.player2 = Player(0, 0, "animations/red_player.png")
+        self.player_list = [self.player1, self.player2]
+        self.menu = MainScreen()
+        self.is_running = True
+        self.state = "menu"                                                 # "menu" or "playing"
+        self.level_index = 0
+        self.load_level(0)   
+
+    def load_level(self, index):
+            self.level_index = index % len(LEVELS)      # wrap around after the last level
+            level = LEVELS[self.level_index]
+            self.bg = pygame.transform.scale(pygame.image.load(level["bg"]).convert(), (SCREENWIDTH,SCREENHEIGHT)) if level["bg_type"] == "file" else level["bg"]
+            self.platforms = Platforms(level)
+            self.player1.spawn(*level["spawns"]["p1"])
+            self.player2.spawn(*level["spawns"]["p2"])
+
+    def handle_events(self):
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                self.is_running = False
+            elif event.type in (pygame.KEYDOWN, pygame.KEYUP):
+                down = event.type == pygame.KEYDOWN
+                if event.key == pygame.K_a:     self.player1.is_moving_left = down
+                if event.key == pygame.K_d:     self.player1.is_moving_right = down
+                if event.key == pygame.K_LEFT:  self.player2.is_moving_left = down
+                if event.key == pygame.K_RIGHT: self.player2.is_moving_right = down
+                if down:
+                    if event.key == pygame.K_ESCAPE: self.is_running = False
+                    if event.key == pygame.K_n and self.state == "playing": self.load_level(self.level_index + 1)
+                    if event.key == pygame.K_m: self.state = "playing" if self.state == "menu" else "menu"
+                    if event.key == pygame.K_r: self.load_level(self.level_index-len(LEVELS))
+
+        if self.state == "playing":
+            keys = pygame.key.get_pressed()
+            if keys[pygame.K_w]:  self.player1.jump()
+            if keys[pygame.K_UP]: self.player2.jump()
+
+    def update(self):
+        if self.state == "menu":
+            self.menu.draw()
+            pygame.mouse.set_visible(True)
+            pygame.event.set_grab(False)
+        else:
+            pygame.mouse.set_visible(False)
+            pygame.event.set_grab(True)
+            for player in self.player_list:
+                player.update(self.platforms.rects)
+                
+            screen.blit(self.bg, (0,0)) if LEVELS[self.level_index]["bg_type"] == "file" else screen.fill(self.bg)
+            for player in self.player_list:
+                player.draw()
+            self.platforms.draw_platforms()
+            
+game = Game()
+while game.is_running:
+    game.handle_events()
+    game.update()
+    pygame.display.update()
+    clock.tick(101)
+
+pygame.quit()
