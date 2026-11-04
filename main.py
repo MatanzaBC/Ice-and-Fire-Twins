@@ -11,6 +11,7 @@ screen = pygame.display.set_mode((SCREENWIDTH, SCREENHEIGHT),pygame.SCALED | pyg
 clock = pygame.time.Clock()
 pygame.mouse.set_visible(False)
 pygame.event.set_grab(False)
+FPS = 101
 
 class Player:
     def __init__(self, x, y, filename):
@@ -55,20 +56,21 @@ class Player:
         for rect in platforms:
             if rect.colliderect(feet):
                 return rect
-    def update(self, platforms):
+    def update(self, platforms, dt):
+        f = dt * FPS                                                                        # how many "101fps frames" passed (1.0 at 101fps)
         if self.is_moving_left:                                                             #movement physics based on keys
-            self.dx -= self.accel
+            self.dx -= self.accel * f
         if self.is_moving_right:
-            self.dx += self.accel
+            self.dx += self.accel * f
 
         if self.is_moving_left == self.is_moving_right:                                     #movement when both keys or no keys (cancel out)
             if self.dx > 0:
-                self.dx = max(0, self.dx - self.friction)
+                self.dx = max(0, self.dx - self.friction * f)
             elif self.dx < 0:
-                self.dx = min(0, self.dx + self.friction)
+                self.dx = min(0, self.dx + self.friction * f)
         self.dx = max(-self.max_speed, min(self.max_speed, self.dx))
 
-        self.x += self.dx                                                                   # x axis, and wall collision
+        self.x += self.dx * f                                                               # x axis, and wall collision
         self.rect.left = round(self.x)
         for p in platforms:
             if self.rect.colliderect(p):
@@ -79,8 +81,8 @@ class Player:
                 self.x = float(self.rect.left)
                 self.dx = 0
 
-        self.dy = min(self.dy + self.gravity, 15)                                           # cap fall speed (< wall thickness)
-        self.y += self.dy
+        self.dy = min(self.dy + self.gravity * f, 15)                                       # cap fall speed (< wall thickness)
+        self.y += self.dy * f
         self.rect.bottom = round(self.y)
         for p in platforms:
             if self.rect.colliderect(p):
@@ -138,7 +140,7 @@ class Game:
         self.is_running = True
         self.state = "menu"                                                 # "menu" or "playing"
         self.level_index = 0
-        self.load_level(0)   
+        self.load_level(0)
 
     def load_level(self, index):
             self.level_index = index % len(LEVELS)      # wrap around after the last level
@@ -169,7 +171,7 @@ class Game:
             if keys[pygame.K_w]:  self.player1.jump()
             if keys[pygame.K_UP]: self.player2.jump()
 
-    def update(self):
+    def update(self, dt):
         if self.state == "menu":
             self.menu.draw()
             pygame.mouse.set_visible(True)
@@ -178,18 +180,18 @@ class Game:
             pygame.mouse.set_visible(False)
             pygame.event.set_grab(True)
             for player in self.player_list:
-                player.update(self.platforms.rects)
-                
+                player.update(self.platforms.rects, dt)
+
             screen.blit(self.bg, (0,0)) if LEVELS[self.level_index]["bg_type"] == "file" else screen.fill(self.bg)
             for player in self.player_list:
                 player.draw()
             self.platforms.draw_platforms()
-            
+
 game = Game()
 while game.is_running:
+    dt = clock.tick(FPS)/1000
     game.handle_events()
-    game.update()
+    game.update(dt)
     pygame.display.update()
-    clock.tick(101)
 
 pygame.quit()
