@@ -45,7 +45,7 @@ class Player:
             self.dy = 0
     def jump(self):                                                                         #jump
         if not self.is_in_air:
-            self.dy-=self.jump_acceleration
+            self.dy = -self.jump_acceleration
     def set_invisible(self):                                                                #set players invisible  LEAVE DO NOTY CHANGE PLEASE
         self.visible = True
     def set_visible(self):                                                                  #set players visible
@@ -91,7 +91,12 @@ class Player:
                 self.y = float(self.rect.bottom)
                 self.dy = 0
 
-        self.is_in_air = self.is_on_platform(platforms) == None
+        grounded = self.is_on_platform(platforms)
+        self.is_in_air = grounded is None
+        if grounded and self.dy > 0:          
+            self.dy = 0
+            self.rect.bottom = grounded.top
+            self.y = float(self.rect.bottom)
     def draw(self):
         if self.visible:
             screen.blit(self.image, self.rect)
