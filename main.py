@@ -170,7 +170,7 @@ class Game:
             self.level = LEVELS[self.level_index]
             self.bg = pygame.transform.scale(pygame.image.load(self.level["bg"]).convert(), (SCREENWIDTH,SCREENHEIGHT)) if self.level["bg_type"] == "file" else self.level["bg"]
             self.platforms = Platforms(self.level)
-            self.coins = Score(self.level)
+            self.score = Score(self.level)
             self.player1.spawn(*self.level["spawns"]["p1"])
             self.player2.spawn(*self.level["spawns"]["p2"])
 
@@ -204,14 +204,14 @@ class Game:
             pygame.mouse.set_visible(False)
             pygame.event.set_grab(True)
             for player in self.player_list:
-                player.update(self.platforms.rects, self.coins)
+                player.update(self.platforms.rects, self.score)
                 
             screen.blit(self.bg, (0,0)) if LEVELS[self.level_index]["bg_type"] == "file" else screen.fill(self.bg)
             for player in self.player_list:
                 player.draw()
             self.platforms.draw_platforms()
-            self.coins.draw_coins()
-            self.coins.print_score(self.level)
+            self.score.draw_coins()
+            self.score.print_score(self.level)
             
 game = Game()
 while game.is_running:
