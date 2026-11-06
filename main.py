@@ -125,14 +125,14 @@ class Platforms:
         for rectangle in self.rects:
             pygame.draw.rect(screen, (0, 0, 0), rectangle)
 
-class Coin:
+class Coins:
     def __init__(self, level):
         self.coin_height = 50
         self.coin_width = 25
         self.coins = [pygame.Rect((x,y,self.coin_width,self.coin_height)) for x,y in level["coins"]]
     def draw_coins(self):
         for rectangle in self.coins:
-            pygame.draw.rect(screen, (0, 0, 0), rectangle)
+            pygame.draw.rect(screen, (40,190,10), rectangle)
 
 class Game:
     def __init__(self):
@@ -150,6 +150,7 @@ class Game:
             level = LEVELS[self.level_index]
             self.bg = pygame.transform.scale(pygame.image.load(level["bg"]).convert(), (SCREENWIDTH,SCREENHEIGHT)) if level["bg_type"] == "file" else level["bg"]
             self.platforms = Platforms(level)
+            self.coins = Coins(level)
             self.player1.spawn(*level["spawns"]["p1"])
             self.player2.spawn(*level["spawns"]["p2"])
 
@@ -189,6 +190,7 @@ class Game:
             for player in self.player_list:
                 player.draw()
             self.platforms.draw_platforms()
+            self.coins.draw_coins()
             
 game = Game()
 while game.is_running:
