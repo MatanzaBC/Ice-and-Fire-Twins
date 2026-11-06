@@ -132,7 +132,7 @@ class Platforms:
         for rectangle in self.rects:
             pygame.draw.rect(screen, (0, 0, 0), rectangle)
 
-class Coins:
+class Score:
     def __init__(self, level):
         self.level = level
         self.coin_height = 50
@@ -161,7 +161,7 @@ class Game:
             level = LEVELS[self.level_index]
             self.bg = pygame.transform.scale(pygame.image.load(level["bg"]).convert(), (SCREENWIDTH,SCREENHEIGHT)) if level["bg_type"] == "file" else level["bg"]
             self.platforms = Platforms(level)
-            self.coins = Coins(level)
+            self.coins = Score(level)
             self.player1.spawn(*level["spawns"]["p1"])
             self.player2.spawn(*level["spawns"]["p2"])
 
