@@ -139,11 +139,20 @@ class Score:
         self.coin_width = 25
         self.coins = [pygame.Rect((x,y,self.coin_width,self.coin_height)) for x,y in self.level["coins"]]
         self.collected_coins = []
+        self.score = 0
+        self.font = pygame.font.SysFont(None, 48)
     def collect_coin(self,rect):
-        self.collected_coins.append(rect)
+        if rect not in self.collected_coins:
+            self.collected_coins.append(rect)
+            self.score += 25
     def draw_coins(self):
         for rectangle in [x for x in self.coins if x not in self.collected_coins]:
             pygame.draw.rect(screen, (40,190,10), rectangle)
+    def print_score(self,level):
+        self.score_rect = level["score pos"]
+        text = self.font.render(f"sCORE: {self.score}", True, (255, 255, 255))
+        screen.blit(text, text.get_rect(center=(self.score_rect)))
+
 
 class Game:
     def __init__(self):
@@ -158,12 +167,12 @@ class Game:
 
     def load_level(self, index):
             self.level_index = index % len(LEVELS)      # wrap around after the last level
-            level = LEVELS[self.level_index]
-            self.bg = pygame.transform.scale(pygame.image.load(level["bg"]).convert(), (SCREENWIDTH,SCREENHEIGHT)) if level["bg_type"] == "file" else level["bg"]
-            self.platforms = Platforms(level)
-            self.coins = Score(level)
-            self.player1.spawn(*level["spawns"]["p1"])
-            self.player2.spawn(*level["spawns"]["p2"])
+            self.level = LEVELS[self.level_index]
+            self.bg = pygame.transform.scale(pygame.image.load(self.level["bg"]).convert(), (SCREENWIDTH,SCREENHEIGHT)) if self.level["bg_type"] == "file" else self.level["bg"]
+            self.platforms = Platforms(self.level)
+            self.coins = Score(self.level)
+            self.player1.spawn(*self.level["spawns"]["p1"])
+            self.player2.spawn(*self.level["spawns"]["p2"])
 
     def handle_events(self):
         for event in pygame.event.get():
@@ -202,6 +211,7 @@ class Game:
                 player.draw()
             self.platforms.draw_platforms()
             self.coins.draw_coins()
+            self.coins.print_score(self.level)
             
 game = Game()
 while game.is_running:
