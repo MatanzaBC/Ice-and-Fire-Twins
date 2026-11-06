@@ -56,10 +56,10 @@ class Player:
             if rect.colliderect(feet):
                 return rect
     def is_touching_coin(self, coins):
-        for coin_rect in coins:
+        for coin_rect in coins.coins:
             if coin_rect.colliderect(self.rect):
                 return coin_rect
-    def update(self, platforms):
+    def update(self, platforms, coins):
         if self.is_moving_left:                                                             #movement physics based on keys
             self.dx -= self.accel
         if self.is_moving_right:
@@ -101,6 +101,9 @@ class Player:
             self.dy = 0
             self.rect.bottom = grounded.top
             self.y = float(self.rect.bottom)
+
+        if rect:= self.is_touching_coin(coins):                                             #collect coin
+            coins.collect_coin(rect)
     def draw(self):
         if self.visible:
             screen.blit(self.image, self.rect)
@@ -136,6 +139,8 @@ class Coins:
         self.coin_width = 25
         self.coins = [pygame.Rect((x,y,self.coin_width,self.coin_height)) for x,y in self.level["coins"]]
         self.collected_coins = []
+    def collect_coin(self,rect):
+        self.collected_coins.append(rect)
     def draw_coins(self):
         for rectangle in [x for x in self.coins if x not in self.collected_coins]:
             pygame.draw.rect(screen, (40,190,10), rectangle)
@@ -190,7 +195,7 @@ class Game:
             pygame.mouse.set_visible(False)
             pygame.event.set_grab(True)
             for player in self.player_list:
-                player.update(self.platforms.rects)
+                player.update(self.platforms.rects, self.coins)
                 
             screen.blit(self.bg, (0,0)) if LEVELS[self.level_index]["bg_type"] == "file" else screen.fill(self.bg)
             for player in self.player_list:
