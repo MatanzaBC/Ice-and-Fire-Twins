@@ -55,6 +55,10 @@ class Player:
         for rect in platforms:
             if rect.colliderect(feet):
                 return rect
+    def is_touching_coin(self, coins):
+        for coin_rect in coins:
+            if coin_rect.colliderect(self.rect):
+                return coin_rect
     def update(self, platforms):
         if self.is_moving_left:                                                             #movement physics based on keys
             self.dx -= self.accel
@@ -127,11 +131,13 @@ class Platforms:
 
 class Coins:
     def __init__(self, level):
+        self.level = level
         self.coin_height = 50
         self.coin_width = 25
-        self.coins = [pygame.Rect((x,y,self.coin_width,self.coin_height)) for x,y in level["coins"]]
+        self.coins = [pygame.Rect((x,y,self.coin_width,self.coin_height)) for x,y in self.level["coins"]]
+        self.collected_coins = []
     def draw_coins(self):
-        for rectangle in self.coins:
+        for rectangle in [x for x in self.coins if x not in self.collected_coins]:
             pygame.draw.rect(screen, (40,190,10), rectangle)
 
 class Game:
