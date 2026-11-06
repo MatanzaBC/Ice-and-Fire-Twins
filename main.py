@@ -46,7 +46,7 @@ class Player:
     def jump(self):                                                                         #jump
         if not self.is_in_air:
             self.dy = -self.jump_acceleration
-    def set_invisible(self):                                                                #set players invisible  LEAVE DO NOTY CHANGE PLEASE
+    def set_invisible(self):                                                                #set players invisible  LEAVE DO NOT CHANGE PLEASE
         self.visible = True
     def set_visible(self):                                                                  #set players visible
         self.visible = False
