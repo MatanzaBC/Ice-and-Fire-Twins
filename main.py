@@ -57,7 +57,7 @@ class Player:
                 return rect
     def is_touching_coin(self, coins):
         for coin_rect in coins.coins:
-            if coin_rect.colliderect(self.rect):
+            if coin_rect.colliderect(self.rect) and coin_rect not in coins.collected_coins:
                 return coin_rect
     def update(self, platforms, coins):
         if self.is_moving_left:                                                             #movement physics based on keys
@@ -133,26 +133,43 @@ class Platforms:
             pygame.draw.rect(screen, (0, 0, 0), rectangle)
 
 class Score:
-    def __init__(self, level):
-        self.level = level
+    def __init__(self):
         self.coin_height = 50
         self.coin_width = 25
-        self.coins = [pygame.Rect((x,y,self.coin_width,self.coin_height)) for x,y in self.level["coins"]]
-        self.collected_coins = []
         self.score = 0
+        self.collected_by_level = {}
+        self.coins = []
+        self.collected_coins = []
         self.font = pygame.font.SysFont(None, 48)
-    def collect_coin(self,rect):
+
+    def set_level(self, level, level_index):
+        self.coins = [pygame.Rect(x, y, self.coin_width, self.coin_height) for x, y in level["coins"]]
+        if level_index not in self.collected_by_level:
+            self.collected_by_level[level_index] = []
+        self.collected_coins = self.collected_by_level[level_index]
+
+    def reset(self):
+        self.score = 0
+        for coins in self.collected_by_level.values():
+            coins.clear()
+
+    def reset_level(self):
+        self.score -= len(self.collected_coins) * 25
+        self.collected_coins.clear()
+
+    def collect_coin(self, rect):
         if rect not in self.collected_coins:
             self.collected_coins.append(rect)
             self.score += 25
-    def draw_coins(self):
-        for rectangle in [x for x in self.coins if x not in self.collected_coins]:
-            pygame.draw.rect(screen, (40,190,10), rectangle)
-    def print_score(self,level):
-        self.score_rect = level["score pos"]
-        text = self.font.render(f"sCORE: {self.score}", True, (255, 255, 255))
-        screen.blit(text, text.get_rect(center=(self.score_rect)))
 
+    def draw_coins(self):
+        for rectangle in self.coins:
+            if rectangle not in self.collected_coins:
+                pygame.draw.rect(screen, (40, 190, 10), rectangle)
+
+    def print_score(self, level):
+        text = self.font.render(f"SCORE: {self.score}", True, (255, 255, 255))
+        screen.blit(text, text.get_rect(center=level["score pos"]))
 
 class Game:
     def __init__(self):
@@ -162,17 +179,22 @@ class Game:
         self.menu = MainScreen()
         self.is_running = True
         self.state = "menu"                                                 # "menu" or "playing"
+        self.score = Score()  
         self.level_index = 0
-        self.load_level(0)   
+        self.load_level(0)
 
     def load_level(self, index):
             self.level_index = index % len(LEVELS)      # wrap around after the last level
             self.level = LEVELS[self.level_index]
             self.bg = pygame.transform.scale(pygame.image.load(self.level["bg"]).convert(), (SCREENWIDTH,SCREENHEIGHT)) if self.level["bg_type"] == "file" else self.level["bg"]
             self.platforms = Platforms(self.level)
-            self.score = Score(self.level)
+            self.score.set_level(self.level, self.level_index)
             self.player1.spawn(*self.level["spawns"]["p1"])
             self.player2.spawn(*self.level["spawns"]["p2"])
+
+    def reset_level(self):
+        self.score.reset_level()
+        self.load_level(self.level_index)
 
     def handle_events(self):
         for event in pygame.event.get():
@@ -188,7 +210,7 @@ class Game:
                     if event.key == pygame.K_ESCAPE: self.is_running = False
                     if event.key == pygame.K_n and self.state == "playing": self.load_level(self.level_index + 1)
                     if event.key == pygame.K_m: self.state = "playing" if self.state == "menu" else "menu"
-                    if event.key == pygame.K_r: self.load_level(self.level_index-len(LEVELS))
+                    if event.key == pygame.K_r: self.reset_level()
 
         if self.state == "playing":
             keys = pygame.key.get_pressed()
