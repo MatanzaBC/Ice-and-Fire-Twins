@@ -18,9 +18,8 @@ class Player:
         self.scale = 0.25
         self.image = pygame.transform.scale(img, (int(img.get_width()*self.scale), int(img.get_height()*self.scale)))
         self.rect = self.image.get_rect()
-        self.rect.bottom = y
+        self.rect.top = y
         self.rect.left = x
-        print(self.rect)
 
         self.x = float(self.rect.left)        #set as floats, rect loses accuracy as int()
         self.y = float(self.rect.bottom)
@@ -37,34 +36,31 @@ class Player:
         self.gravity = 0.3
         self.jump_acceleration = 10
     def spawn(self,x,y):                                                                    #spawn/respawn character to beginnign
-            self.x = float(x)
-            self.y = float(y)
-            self.rect.left = x
-            self.rect.bottom = y
-            self.dx = 0
-            self.dy = 0
+            self.x, self.y = float(x), float(y)
+            self.rect.left, self.rect.top = x, y
+            self.dx, self.dy = 0, 0
+
     def jump(self):                                                                         #jump
-        if not self.is_in_air:
-            self.dy = -self.jump_acceleration
-    def set_invisible(self):                                                                #set players invisible  LEAVE DO NOT CHANGE PLEASE
-        self.visible = True
-    def set_visible(self):                                                                  #set players visible
-        self.visible = False
+        if not self.is_in_air: self.dy = -self.jump_acceleration
+
+    def set_invisible(self): self.visible = True                                            #set players invisible  LEAVE DO NOT CHANGE PLEASE
+    def set_visible(self): self.visible = False                                             #set players visible    LEAVE DO NOT CHANGE PLEASE
+
     def is_on_platform(self, platforms):                                                    #check for floors
         feet = pygame.Rect(self.rect.left, self.rect.bottom, self.rect.width, 1)
         for rect in platforms:
             if rect.colliderect(feet):
                 return rect
+            
     def is_touching_coin(self, coins):
         for coin_rect in coins.coins:
             if coin_rect.colliderect(self.rect) and coin_rect not in coins.collected_coins:
                 return coin_rect
+            
     def update(self, platforms, coins):
-        if self.is_moving_left:                                                             #movement physics based on keys
-            self.dx -= self.accel
-        if self.is_moving_right:
-            self.dx += self.accel
-
+        if self.is_moving_left: self.dx -= self.accel                                       #movement physics based on keys
+        if self.is_moving_right: self.dx += self.accel
+            
         if self.is_moving_left == self.is_moving_right:                                     #movement when both keys or no keys (cancel out)
             if self.dx > 0:
                 self.dx = max(0, self.dx - self.friction)
@@ -226,14 +222,13 @@ class Game:
             pygame.mouse.set_visible(False)
             pygame.event.set_grab(True)
             for player in self.player_list:
-                player.update(self.platforms.rects, self.score)
-                
+                player.update(self.platforms.rects, self.score)             
             screen.blit(self.bg, (0,0)) if LEVELS[self.level_index]["bg_type"] == "file" else screen.fill(self.bg)
-            for player in self.player_list:
-                player.draw()
             self.platforms.draw_platforms()
             self.score.draw_coins()
-            self.score.print_score(self.level)
+            self.score.print_score(self.level)   
+            for player in self.player_list:
+                player.draw()
             
 game = Game()
 while game.is_running:
@@ -241,5 +236,4 @@ while game.is_running:
     game.update()
     pygame.display.update()
     clock.tick(101)
-
 pygame.quit()
