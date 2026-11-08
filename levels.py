@@ -16,6 +16,9 @@ LEVELS = [
             (300,500)
         ],
         "score pos": (550,725),
+        "kill platforms": [
+            (0, 500, 100, 50)
+        ]
     },
     {
         "name": "Level 2",
@@ -40,6 +43,9 @@ LEVELS = [
             (300,450)
         ],
         "score pos": (640,625),
+        "kill platforms": [
+            (0, 500, 100, 50)
+        ]
     },
     {
         "name": "Level 3",
@@ -66,6 +72,9 @@ LEVELS = [
             (1100, 50)
         ],
         "score pos": (500,265),
+        "kill platforms": [
+            (0, 500, 100, 50)
+        ]
     },
     {
         "name": "Level 4",
@@ -92,6 +101,9 @@ LEVELS = [
             (1100, 50)
         ],
         "score pos": (200,75),
+        "kill platforms": [
+            (0, 500, 100, 50)
+        ]
     },
     {
         "name": "Level 5",
@@ -104,5 +116,8 @@ LEVELS = [
         "coins": [
         ],
         "score pos": (0,700),
+        "kill platforms": [
+            (0, 500, 100, 50)
+        ]
     },
 ]

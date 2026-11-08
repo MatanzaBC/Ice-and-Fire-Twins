@@ -18,7 +18,7 @@ class Player:
         self.scale = 0.25
         self.image = pygame.transform.scale(img, (int(img.get_width()*self.scale), int(img.get_height()*self.scale)))
         self.rect = self.image.get_rect()
-        self.rect.top = y
+        self.rect.bottom = y
         self.rect.left = x
 
         self.x = float(self.rect.left)        #set as floats, rect loses accuracy as int()
@@ -35,9 +35,10 @@ class Player:
         self.max_speed = 5     # top horizontal speed
         self.gravity = 0.3
         self.jump_acceleration = 10
+
     def spawn(self,x,y):                                                                    #spawn/respawn character to beginnign
             self.x, self.y = float(x), float(y)
-            self.rect.left, self.rect.top = x, y
+            self.rect.left, self.rect.bottom = x, y
             self.dx, self.dy = 0, 0
 
     def jump(self):                                                                         #jump
@@ -56,8 +57,11 @@ class Player:
         for coin_rect in coins.coins:
             if coin_rect.colliderect(self.rect) and coin_rect not in coins.collected_coins:
                 return coin_rect
-            
-    def update(self, platforms, coins):
+    def is_adjacent(self, rect1, rect2):
+        if rect1.inflate(2,2).colliderect(rect2):
+            game.reset_level()
+            return
+    def update(self, platforms, coins, kill_platforms):
         if self.is_moving_left: self.dx -= self.accel                                       #movement physics based on keys
         if self.is_moving_right: self.dx += self.accel
             
@@ -100,6 +104,9 @@ class Player:
 
         if rect:= self.is_touching_coin(coins):                                             #collect coin
             coins.collect_coin(rect)
+
+        for plat_rect in kill_platforms:
+            self.is_adjacent(self.rect, plat_rect) 
     def draw(self):
         if self.visible:
             screen.blit(self.image, self.rect)
@@ -167,6 +174,13 @@ class Score:
         text = self.font.render(f"SCORE: {self.score}", True, (255, 255, 255))
         screen.blit(text, text.get_rect(center=level["score pos"]))
 
+class KillPlatforms:
+    def __init__(self, level):
+        self.rects = [pygame.Rect(*p) for p in level["kill platforms"]]
+    def draw_platforms(self):
+        for rectangle in self.rects:
+            pygame.draw.rect(screen, (255, 0, 0), rectangle)
+
 class Game:
     def __init__(self):
         self.player1 = Player(0, 0, "animations/blue_player.png")
@@ -184,6 +198,7 @@ class Game:
             self.level = LEVELS[self.level_index]
             self.bg = pygame.transform.scale(pygame.image.load(self.level["bg"]).convert(), (SCREENWIDTH,SCREENHEIGHT)) if self.level["bg_type"] == "file" else self.level["bg"]
             self.platforms = Platforms(self.level)
+            self.kill_platforms = KillPlatforms(self.level)
             self.score.set_level(self.level, self.level_index)
             self.player1.spawn(*self.level["spawns"]["p1"])
             self.player2.spawn(*self.level["spawns"]["p2"])
@@ -218,14 +233,15 @@ class Game:
             self.menu.draw()
             pygame.mouse.set_visible(True)
             pygame.event.set_grab(False)
-        else:
+        elif self.state == "playing":
             pygame.mouse.set_visible(False)
             pygame.event.set_grab(True)
             for player in self.player_list:
-                player.update(self.platforms.rects, self.score)             
+                player.update(self.platforms.rects, self.score, self.kill_platforms.rects)             
             screen.blit(self.bg, (0,0)) if LEVELS[self.level_index]["bg_type"] == "file" else screen.fill(self.bg)
             self.platforms.draw_platforms()
             self.score.draw_coins()
+            self.kill_platforms.draw_platforms()
             self.score.print_score(self.level)   
             for player in self.player_list:
                 player.draw()
