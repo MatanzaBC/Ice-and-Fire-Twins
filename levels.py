@@ -1,3 +1,4 @@
+SCREENWIDTH, SCREENHEIGHT = 1280, 800
 LEVELS = [
     {
         "name": "Level 1",
@@ -17,8 +18,8 @@ LEVELS = [
         ],
         "score pos": (550,725),
         "kill platforms": [
-            (0, 500, 100, 50)
-        ]
+            
+        ] #no kill platforms
     },
     {
         "name": "Level 2",
@@ -44,7 +45,7 @@ LEVELS = [
         ],
         "score pos": (640,625),
         "kill platforms": [
-            (0, 500, 100, 50)
+            (500, SCREENHEIGHT-20, 40, 400)
         ]
     },
     {
@@ -102,7 +103,7 @@ LEVELS = [
         ],
         "score pos": (200,75),
         "kill platforms": [
-            (0, 500, 100, 50)
+            (400, 400, 30, 800)
         ]
     },
     {

@@ -1,17 +1,15 @@
 from levels import LEVELS
 import pygame
-import random
-import time
 import asyncio
+import time
 
 pygame.init()
-
 SCREENWIDTH, SCREENHEIGHT = 1280, 800
 screen = pygame.display.set_mode((SCREENWIDTH, SCREENHEIGHT),pygame.SCALED | pygame.FULLSCREEN)
 clock = pygame.time.Clock()
 pygame.mouse.set_visible(False)
 pygame.event.set_grab(False)
-
+#---------------------------------------------------------------------------------------------------------------------
 class Player:
     def __init__(self, x, y, filename):
         img = pygame.image.load(filename)
@@ -110,7 +108,7 @@ class Player:
     def draw(self):
         if self.visible:
             screen.blit(self.image, self.rect)
-
+#---------------------------------------------------------------------------------------
 class MainScreen:
     def __init__(self):
         self.font = pygame.font.SysFont(None, 48)
@@ -119,7 +117,7 @@ class MainScreen:
         screen.fill((20, 20, 40))
         text = self.font.render("Press M to play/ESC to quit", True, (255, 255, 255))
         screen.blit(text, text.get_rect(center=(SCREENWIDTH // 2, SCREENHEIGHT // 2)))
-
+#----------------------------------------------------------------------------------------
 class Platforms:
     def __init__(self, level):
         walls = [
@@ -134,7 +132,14 @@ class Platforms:
     def draw_platforms(self):
         for rectangle in self.rects:
             pygame.draw.rect(screen, (0, 0, 0), rectangle)
-
+#-------------------------------------------------------------------------------------------
+class KillPlatforms:
+    def __init__(self, level):
+        self.rects = [pygame.Rect(*p) for p in level["kill platforms"]]
+    def draw_platforms(self):
+        for rectangle in self.rects:
+            pygame.draw.rect(screen, (255, 0, 0), rectangle)
+#--------------------------------------------------------------------------------------------
 class Score:
     def __init__(self):
         self.coin_height = 50
@@ -173,14 +178,7 @@ class Score:
     def print_score(self, level):
         text = self.font.render(f"SCORE: {self.score}", True, (255, 255, 255))
         screen.blit(text, text.get_rect(center=level["score pos"]))
-
-class KillPlatforms:
-    def __init__(self, level):
-        self.rects = [pygame.Rect(*p) for p in level["kill platforms"]]
-    def draw_platforms(self):
-        for rectangle in self.rects:
-            pygame.draw.rect(screen, (255, 0, 0), rectangle)
-
+#----------------------------------------------------------------------------------------
 class Game:
     def __init__(self):
         self.player1 = Player(0, 0, "animations/blue_player.png")
@@ -245,7 +243,7 @@ class Game:
             self.score.print_score(self.level)   
             for player in self.player_list:
                 player.draw()
-            
+#-------------------------------------------------------------------------------------------------------------------            
 game = Game()
 while game.is_running:
     game.handle_events()
