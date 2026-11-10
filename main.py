@@ -43,6 +43,7 @@ class Player:
         if not self.is_in_air: self.dy = -self.jump_acceleration
 
     def set_invisible(self): self.visible = True                                            #set players invisible  LEAVE DO NOT CHANGE PLEASE
+
     def set_visible(self): self.visible = False                                             #set players visible    LEAVE DO NOT CHANGE PLEASE
 
     def is_on_platform(self, platforms):                                                    #check for floors
@@ -55,10 +56,12 @@ class Player:
         for coin_rect in coins.coins:
             if coin_rect.colliderect(self.rect) and coin_rect not in coins.collected_coins:
                 return coin_rect
+
     def is_adjacent(self, rect1, rect2):
         if rect1.inflate(2,2).colliderect(rect2):
             game.reset_level()
             return
+
     def update(self, platforms, coins, kill_platforms):
         if self.is_moving_left: self.dx -= self.accel                                       #movement physics based on keys
         if self.is_moving_right: self.dx += self.accel
@@ -105,10 +108,11 @@ class Player:
 
         for plat_rect in kill_platforms:
             self.is_adjacent(self.rect, plat_rect) 
+
     def draw(self):
         if self.visible:
             screen.blit(self.image, self.rect)
-#---------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------
 class MainScreen:
     def __init__(self):
         self.font = pygame.font.SysFont(None, 48)
@@ -117,7 +121,7 @@ class MainScreen:
         screen.fill((20, 20, 40))
         text = self.font.render("Press M to play/ESC to quit", True, (255, 255, 255))
         screen.blit(text, text.get_rect(center=(SCREENWIDTH // 2, SCREENHEIGHT // 2)))
-#----------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------
 class Platforms:
     def __init__(self, level):
         walls = [
@@ -132,14 +136,15 @@ class Platforms:
     def draw_platforms(self):
         for rectangle in self.rects:
             pygame.draw.rect(screen, (0, 0, 0), rectangle)
-#-------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------
 class KillPlatforms:
     def __init__(self, level):
         self.rects = [pygame.Rect(*p) for p in level["kill platforms"]]
+
     def draw_platforms(self):
         for rectangle in self.rects:
             pygame.draw.rect(screen, (255, 0, 0), rectangle)
-#--------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------
 class Score:
     def __init__(self):
         self.coin_height = 50
@@ -178,7 +183,7 @@ class Score:
     def print_score(self, level):
         text = self.font.render(f"SCORE: {self.score}", True, (255, 255, 255))
         screen.blit(text, text.get_rect(center=level["score pos"]))
-#----------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------
 class Game:
     def __init__(self):
         self.player1 = Player(0, 0, "animations/blue_player.png")
@@ -190,6 +195,7 @@ class Game:
         self.score = Score()  
         self.level_index = 0
         self.load_level(0)
+        self.printables = Printables()
 
     def load_level(self, index):
             self.level_index = index % len(LEVELS)      # wrap around after the last level
@@ -198,6 +204,7 @@ class Game:
             self.platforms = Platforms(self.level)
             self.kill_platforms = KillPlatforms(self.level)
             self.score.set_level(self.level, self.level_index)
+            self.gates = Gates(self.level)
             self.player1.spawn(*self.level["spawns"]["p1"])
             self.player2.spawn(*self.level["spawns"]["p2"])
 
@@ -234,16 +241,30 @@ class Game:
         elif self.state == "playing":
             pygame.mouse.set_visible(False)
             pygame.event.set_grab(True)
-            for player in self.player_list:
-                player.update(self.platforms.rects, self.score, self.kill_platforms.rects)             
-            screen.blit(self.bg, (0,0)) if LEVELS[self.level_index]["bg_type"] == "file" else screen.fill(self.bg)
-            self.platforms.draw_platforms()
-            self.score.draw_coins()
-            self.kill_platforms.draw_platforms()
-            self.score.print_score(self.level)   
-            for player in self.player_list:
-                player.draw()
-#-------------------------------------------------------------------------------------------------------------------            
+            self.printables.draw(self.level, self.bg, self.platforms, self.kill_platforms, self.score, self.player_list, self.gates)
+#---------------------------------------------------------------------------------------------------------------------
+class Printables:
+    def draw(self, level, bg, platforms, kill_platforms, score, players, gates):
+        # order of printables = bg, plat, kill plat, score, gates, players
+        
+        screen.blit(bg, (0, 0)) if level["bg_type"] == "file" else screen.fill(bg)
+        platforms.draw_platforms()
+        kill_platforms.draw_platforms()
+        score.draw_coins()
+        score.print_score(level)
+        gates.draw_gates()
+        for player in players:
+            player.update(platforms.rects, score, kill_platforms.rects)
+            player.draw()     
+#---------------------------------------------------------------------------------------------------------------------
+class Gates:
+    def __init__(self, level):
+        self.gates_rects = level["gates"] # [[player1 gate rect, blue], [player2 gate rect, red]]
+        
+    def draw_gates(self):
+        for i in range(2):
+            pygame.draw.rect(screen, self.gates_rects[i][1], self.gates_rects[i][0])
+#---------------------------------------------------------------------------------------------------------------------
 game = Game()
 while game.is_running:
     game.handle_events()

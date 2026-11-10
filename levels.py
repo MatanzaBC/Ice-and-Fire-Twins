@@ -1,6 +1,6 @@
 SCREENWIDTH, SCREENHEIGHT = 1280, 800
 LEVELS = [
-    {
+    { #level 1
         "name": "Level 1",
         "bg_type": "rgb",
         "bg": (38,23,15),
@@ -19,9 +19,13 @@ LEVELS = [
         "score pos": (550,725),
         "kill platforms": [
             
-        ] #no kill platforms
+        ], #no kill platforms        
+        "gates": [
+            [(300,300,300,300), (0,0,255)],
+            [(SCREENWIDTH-300,SCREENHEIGHT-300,300,300), (255,0,0)],
+        ]
     },
-    {
+    { #level 2
         "name": "Level 2",
         "bg_type": "file",
         "bg": "animations/brick_wall.png",
@@ -45,10 +49,17 @@ LEVELS = [
         ],
         "score pos": (640,625),
         "kill platforms": [
-            (500, SCREENHEIGHT-20, 40, 400)
+            (500, SCREENHEIGHT-20, 80, 400),
+            (0, 150, 50, 150),
+            (0, 350, 50, 150),
+            (0, 550, 50, 150),
+        ],
+        "gates": [
+            [(300,300,300,300), (0,0,255)],
+            [(SCREENWIDTH-300,SCREENHEIGHT-300,300,300), (255,0,0)],
         ]
     },
-    {
+    { #level 3
         "name": "Level 3",
         "bg_type": "rgb",
         "bg": (65,35,10),
@@ -75,9 +86,13 @@ LEVELS = [
         "score pos": (500,265),
         "kill platforms": [
             (0, 500, 100, 50)
+        ],
+        "gates": [
+            [(300,300,300,300), (0,0,255)],
+            [(SCREENWIDTH-300,SCREENHEIGHT-300,300,300), (255,0,0)],
         ]
     },
-    {
+    { #level 4
         "name": "Level 4",
         "bg_type": "rgb",
         "bg": (2,2,2),
@@ -104,9 +119,13 @@ LEVELS = [
         "score pos": (200,75),
         "kill platforms": [
             (400, 400, 30, 800)
+        ],
+        "gates": [
+            [(300,300,300,300), (0,0,255)],
+            [(SCREENWIDTH-300,SCREENHEIGHT-300,300,300), (255,0,0)],
         ]
     },
-    {
+    { #level 5
         "name": "Level 5",
         "bg_type": "file",
         "bg": "animations/ccoolbgciber.jpg",
@@ -119,6 +138,10 @@ LEVELS = [
         "score pos": (0,700),
         "kill platforms": [
             (0, 500, 100, 50)
+        ],
+        "gates": [
+            [(300,300,300,300), (0,0,255)],
+            [(SCREENWIDTH-300,SCREENHEIGHT-300,300,300), (255,0,0)],
         ]
     },
 ]
