@@ -11,13 +11,14 @@ pygame.mouse.set_visible(False)
 pygame.event.set_grab(False)
 #---------------------------------------------------------------------------------------------------------------------
 class Player:
-    def __init__(self, x, y, filename):
+    def __init__(self, x, y, filename, player_num):
         img = pygame.image.load(filename)
         self.scale = 0.25
         self.image = pygame.transform.scale(img, (int(img.get_width()*self.scale), int(img.get_height()*self.scale)))
         self.rect = self.image.get_rect()
         self.rect.bottom = y
         self.rect.left = x
+        self.player_num = player_num
 
         self.x = float(self.rect.left)        #set as floats, rect loses accuracy as int()
         self.y = float(self.rect.bottom)
@@ -62,7 +63,7 @@ class Player:
             game.reset_level()
             return
 
-    def update(self, platforms, coins, kill_platforms):
+    def update(self, platforms, coins, kill_platforms, gates):
         if self.is_moving_left: self.dx -= self.accel                                       #movement physics based on keys
         if self.is_moving_right: self.dx += self.accel
             
@@ -108,6 +109,8 @@ class Player:
 
         for plat_rect in kill_platforms:
             self.is_adjacent(self.rect, plat_rect) 
+        if self.rect.colliderect(gates.gates_rects[self.player_num][0]):
+            gates.ticks[self.player_num]+=1
 
     def draw(self):
         if self.visible:
@@ -186,8 +189,8 @@ class Score:
 #---------------------------------------------------------------------------------------------------------------------
 class Game:
     def __init__(self):
-        self.player1 = Player(0, 0, "animations/blue_player.png")
-        self.player2 = Player(0, 0, "animations/red_player.png")
+        self.player1 = Player(0, 0, "animations/blue_player.png", 0)
+        self.player2 = Player(0, 0, "animations/red_player.png", 1)
         self.player_list = [self.player1, self.player2]
         self.menu = MainScreen()
         self.is_running = True
@@ -242,6 +245,8 @@ class Game:
             pygame.mouse.set_visible(False)
             pygame.event.set_grab(True)
             self.printables.draw(self.level, self.bg, self.platforms, self.kill_platforms, self.score, self.player_list, self.gates)
+            if all(300<i for i in self.gates.ticks):
+                self.load_level(self.level_index + 1)
 #---------------------------------------------------------------------------------------------------------------------
 class Printables:
     def draw(self, level, bg, platforms, kill_platforms, score, players, gates):
@@ -254,13 +259,14 @@ class Printables:
         score.print_score(level)
         gates.draw_gates()
         for player in players:
-            player.update(platforms.rects, score, kill_platforms.rects)
+            player.update(platforms.rects, score, kill_platforms.rects,gates)
             player.draw()     
 #---------------------------------------------------------------------------------------------------------------------
 class Gates:
     def __init__(self, level):
         self.gates_rects = level["gates"] # [[player1 gate rect, blue], [player2 gate rect, red]]
-        
+        self.ticks = [0,0] # count to 300 (~3 seconds) time in a gate for each player
+
     def draw_gates(self):
         for i in range(2):
             pygame.draw.rect(screen, self.gates_rects[i][1], self.gates_rects[i][0])
