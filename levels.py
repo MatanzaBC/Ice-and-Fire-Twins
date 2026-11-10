@@ -23,7 +23,8 @@ LEVELS = [
         "gates": [
             [(300,300,300,300), (0,0,255)],
             [(SCREENWIDTH-300,SCREENHEIGHT-300,300,300), (255,0,0)],
-        ]
+        ],
+        "gates timer pos": (100, 325, 200, 20),
     },
     { #level 2
         "name": "Level 2",
@@ -57,7 +58,8 @@ LEVELS = [
         "gates": [
             [(300,300,300,300), (0,0,255)],
             [(SCREENWIDTH-300,SCREENHEIGHT-300,300,300), (255,0,0)],
-        ]
+        ],
+        "gates timer pos": (100, 325, 200, 20),
     },
     { #level 3
         "name": "Level 3",
@@ -90,7 +92,8 @@ LEVELS = [
         "gates": [
             [(300,300,300,300), (0,0,255)],
             [(SCREENWIDTH-300,SCREENHEIGHT-300,300,300), (255,0,0)],
-        ]
+        ],
+        "gates timer pos": (100, 325, 200, 20),
     },
     { #level 4
         "name": "Level 4",
@@ -123,7 +126,8 @@ LEVELS = [
         "gates": [
             [(300,300,300,300), (0,0,255)],
             [(SCREENWIDTH-300,SCREENHEIGHT-300,300,300), (255,0,0)],
-        ]
+        ],
+        "gates timer pos": (100, 325, 200, 20),
     },
     { #level 5
         "name": "Level 5",
@@ -142,6 +146,7 @@ LEVELS = [
         "gates": [
             [(300,300,300,300), (0,0,255)],
             [(SCREENWIDTH-300,SCREENHEIGHT-300,300,300), (255,0,0)],
-        ]
+        ],
+        "gates timer pos": (100, 325, 200, 20),
     },
 ]

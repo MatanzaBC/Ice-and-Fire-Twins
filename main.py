@@ -107,11 +107,13 @@ class Player:
         if rect:= self.is_touching_coin(coins):                                             #collect coin
             coins.collect_coin(rect)
 
-        for plat_rect in kill_platforms:
+        for plat_rect in kill_platforms:                                                    #kill platforms
             self.is_adjacent(self.rect, plat_rect) 
-        if self.rect.colliderect(gates.gates_rects[self.player_num][0]):
-            gates.ticks[self.player_num]+=1
 
+        if self.rect.colliderect(gates.gates_rects[self.player_num][0]):                    #gates
+            gates.players_in_rect[self.player_num]=1
+        else:
+            gates.players_in_rect[self.player_num]=0
     def draw(self):
         if self.visible:
             screen.blit(self.image, self.rect)
@@ -245,19 +247,20 @@ class Game:
             pygame.mouse.set_visible(False)
             pygame.event.set_grab(True)
             self.printables.draw(self.level, self.bg, self.platforms, self.kill_platforms, self.score, self.player_list, self.gates)
-            if all(300<i for i in self.gates.ticks):
+            if self.gates.ticks <= 0:
                 self.load_level(self.level_index + 1)
 #---------------------------------------------------------------------------------------------------------------------
 class Printables:
     def draw(self, level, bg, platforms, kill_platforms, score, players, gates):
-        # order of printables = bg, plat, kill plat, score, gates, players
+        # order of printables = bg, plat, gates, kill plat, score, players
         
         screen.blit(bg, (0, 0)) if level["bg_type"] == "file" else screen.fill(bg)
         platforms.draw_platforms()
+        gates.draw_gates()
         kill_platforms.draw_platforms()
         score.draw_coins()
         score.print_score(level)
-        gates.draw_gates()
+        gates.print_time(level)
         for player in players:
             player.update(platforms.rects, score, kill_platforms.rects,gates)
             player.draw()     
@@ -265,11 +268,25 @@ class Printables:
 class Gates:
     def __init__(self, level):
         self.gates_rects = level["gates"] # [[player1 gate rect, blue], [player2 gate rect, red]]
-        self.ticks = [0,0] # count to 300 (~3 seconds) time in a gate for each player
-
+        self.ticks = 300 # count to 300 (~3 seconds) time in a gate for each player
+        self.font = pygame.font.SysFont(None, 48)
+        self.players_in_rect = [0,0] # if both players in gate: +=1
+    def update_ticks(self):
+        if all(self.players_in_rect):
+            self.ticks-=1
+        else:
+            self.ticks = 300
     def draw_gates(self):
         for i in range(2):
             pygame.draw.rect(screen, self.gates_rects[i][1], self.gates_rects[i][0])
+
+    def print_time(self, level):
+        self.update_ticks()
+        if self.ticks != 300:
+            seconds_left = self.ticks / 100
+            text = self.font.render(f"{seconds_left:.1f}", True, (255, 255, 255))
+            timer_area = pygame.Rect(level["gates timer pos"])
+            screen.blit(text, text.get_rect(center=timer_area.center))
 #---------------------------------------------------------------------------------------------------------------------
 game = Game()
 while game.is_running:
