@@ -147,7 +147,7 @@ class LevelScreen:
         if len(self.level_list[self.current_screen]) == 5:
             pass #draw boxes
         else:
-            pass #draw bloxes
+            pass #draw boxes
 
 #---------------------------------------------------------------------------------------------------------------------
 class Platforms:
