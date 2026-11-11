@@ -127,6 +127,29 @@ class MainScreen:
         text = self.font.render("Press M to play/ESC to quit", True, (255, 255, 255))
         screen.blit(text, text.get_rect(center=(SCREENWIDTH // 2, SCREENHEIGHT // 2)))
 #---------------------------------------------------------------------------------------------------------------------
+class LevelScreen:
+    def __init__(self):
+        self.number_of_levels = len(LEVELS)
+        self.number_of_screens = int(-(-self.number_of_levels//5))  #trick for ceiling division (negate, floor, then negate again)
+        self.current_screen = 0
+        self.level_list = []
+        temp = []
+        for i in range(self.number_of_levels):
+            if len(temp) < 5:
+                temp.append(i)
+            else:
+                self.level_list.append(temp)
+                temp = []
+        self.level_list.append(temp) if temp is not [] else None
+        
+    def print_levels(self):
+        screen.fill((20,20,40))
+        if len(self.level_list[self.current_screen]) == 5:
+            pass #draw boxes
+        else:
+            pass #draw bloxes
+
+#---------------------------------------------------------------------------------------------------------------------
 class Platforms:
     def __init__(self, level):
         walls = [
@@ -149,6 +172,31 @@ class KillPlatforms:
     def draw_platforms(self):
         for rectangle in self.rects:
             pygame.draw.rect(screen, (255, 0, 0), rectangle)
+#---------------------------------------------------------------------------------------------------------------------
+class Gates:
+    def __init__(self, level):
+        self.gates_rects = level["gates"] # [[player1 gate rect, blue], [player2 gate rect, red]]
+        self.ticks = 300 # count to 300 (~3 seconds) time in a gate for each player
+        self.font = pygame.font.SysFont(None, 48)
+        self.players_in_rect = [0,0] # if both players in gate: +=1
+
+    def update_ticks(self):
+        if all(self.players_in_rect):
+            self.ticks-=1
+        else:
+            self.ticks = 300
+
+    def draw_gates(self):
+        for i in range(2):
+            pygame.draw.rect(screen, self.gates_rects[i][1], self.gates_rects[i][0])
+
+    def print_time(self, level):
+        self.update_ticks()
+        if self.ticks != 300:
+            seconds_left = self.ticks / 100
+            text = self.font.render(f"{seconds_left:.1f}", True, (255, 255, 255))
+            timer_area = pygame.Rect(level["gates timer pos"])
+            screen.blit(text, text.get_rect(center=timer_area.center))
 #---------------------------------------------------------------------------------------------------------------------
 class Score:
     def __init__(self):
@@ -265,29 +313,7 @@ class Printables:
             player.update(platforms.rects, score, kill_platforms.rects,gates)
             player.draw()     
 #---------------------------------------------------------------------------------------------------------------------
-class Gates:
-    def __init__(self, level):
-        self.gates_rects = level["gates"] # [[player1 gate rect, blue], [player2 gate rect, red]]
-        self.ticks = 300 # count to 300 (~3 seconds) time in a gate for each player
-        self.font = pygame.font.SysFont(None, 48)
-        self.players_in_rect = [0,0] # if both players in gate: +=1
-    def update_ticks(self):
-        if all(self.players_in_rect):
-            self.ticks-=1
-        else:
-            self.ticks = 300
-    def draw_gates(self):
-        for i in range(2):
-            pygame.draw.rect(screen, self.gates_rects[i][1], self.gates_rects[i][0])
 
-    def print_time(self, level):
-        self.update_ticks()
-        if self.ticks != 300:
-            seconds_left = self.ticks / 100
-            text = self.font.render(f"{seconds_left:.1f}", True, (255, 255, 255))
-            timer_area = pygame.Rect(level["gates timer pos"])
-            screen.blit(text, text.get_rect(center=timer_area.center))
-#---------------------------------------------------------------------------------------------------------------------
 game = Game()
 while game.is_running:
     game.handle_events()
