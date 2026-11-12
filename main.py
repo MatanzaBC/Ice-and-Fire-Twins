@@ -133,22 +133,27 @@ class LevelScreen:
         self.number_of_screens = int(-(-self.number_of_levels//5))  #trick for ceiling division (negate, floor, then negate again)
         self.current_screen = 0
         self.level_list = []
+        self.current_rects = []
         temp = []
+        self.font = pygame.font.SysFont(None, 48)
         for i in range(self.number_of_levels):
             if len(temp) < 5:
                 temp.append(i)
             else:
                 self.level_list.append(temp)
                 temp = []
-        self.level_list.append(temp) if temp is not [] else None
         
-    def print_levels(self):
+    def draw_screen(self):
         screen.fill((20,20,40))
-        if len(self.level_list[self.current_screen]) == 5:
-            pass #draw boxes
-        else:
-            pass #draw boxes
-
+        length = len(self.level_list[self.current_screen%5])
+        levelSelectionText = self.font.render(f"Level Selection Screen", True, (255, 255, 255))
+        screen.blit(levelSelectionText, levelSelectionText.get_rect(center = (SCREENWIDTH/2, 100)))
+        for i in range(length):
+            temp_rect = pygame.Rect(80+220*i, 200 if i%2 == 0 else 500, 250, 250)
+            pygame.draw.rect(screen, (0, 0, 0), temp_rect, 0, 50)
+            self.current_rects.append(temp_rect)
+            text = self.font.render(f"{((self.current_screen*5)+i)+1}", True, (255, 255, 255))
+            screen.blit(text, text.get_rect(center = temp_rect.center))
 #---------------------------------------------------------------------------------------------------------------------
 class Platforms:
     def __init__(self, level):
@@ -243,8 +248,10 @@ class Game:
         self.player2 = Player(0, 0, "animations/red_player.png", 1)
         self.player_list = [self.player1, self.player2]
         self.menu = MainScreen()
+        self.level_screen = LevelScreen()
         self.is_running = True
-        self.state = "menu"                                                 # "menu" or "playing"
+        self.previous_state = "playing"
+        self.state = "menu"                                                 # "menu", "playing", "level"
         self.score = Score()  
         self.level_index = 0
         self.load_level(0)
@@ -276,15 +283,26 @@ class Game:
                 if event.key == pygame.K_LEFT:  self.player2.is_moving_left = down
                 if event.key == pygame.K_RIGHT: self.player2.is_moving_right = down
                 if down:
+                    if event.key == pygame.K_r: self.reset_level()
                     if event.key == pygame.K_ESCAPE: self.is_running = False
                     if event.key == pygame.K_n and self.state == "playing": self.load_level(self.level_index + 1)
-                    if event.key == pygame.K_m: self.state = "playing" if self.state == "menu" else "menu"
-                    if event.key == pygame.K_r: self.reset_level()
-
+                    if event.key == pygame.K_m:
+                        if self.state != "menu": self.previous_state = self.state; self.state = "menu"
+                        else: temp = self.state; self.state = self.previous_state; self.previous_state = temp
+                    if event.key == pygame.K_BACKSPACE:
+                        if self.state != "level": self.previous_state = self.state; self.state = "level"
+                        else: temp = self.state; self.state = self.previous_state; self.previous_state = temp
+                    if self.state == "level": self.level_screen.current_screen += 1 if event.key == pygame.K_RIGHT else 0
+                    if self.state == "level": self.level_screen.current_screen -= 1 if event.key == pygame.K_LEFT else 0
         if self.state == "playing":
             keys = pygame.key.get_pressed()
             if keys[pygame.K_w]:  self.player1.jump()
-            if keys[pygame.K_UP]: self.player2.jump()
+            if keys[pygame.K_UP]: self.player2.jump()            
+        if self.state == "level":
+            for event in pygame.event.get():
+                if event.type == pygame.KEYDOWN:
+                    
+                    print("key has pressed", self.level_screen.current_screen)
 
     def update(self):
         if self.state == "menu":
@@ -297,6 +315,10 @@ class Game:
             self.printables.draw(self.level, self.bg, self.platforms, self.kill_platforms, self.score, self.player_list, self.gates)
             if self.gates.ticks <= 0:
                 self.load_level(self.level_index + 1)
+        elif self.state == "level":
+            self.level_screen.draw_screen()
+            pygame.mouse.set_visible(True)
+            pygame.event.set_grab(False)
 #---------------------------------------------------------------------------------------------------------------------
 class Printables:
     def draw(self, level, bg, platforms, kill_platforms, score, players, gates):
