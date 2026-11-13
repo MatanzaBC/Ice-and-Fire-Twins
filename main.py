@@ -114,6 +114,7 @@ class Player:
             gates.players_in_rect[self.player_num]=1
         else:
             gates.players_in_rect[self.player_num]=0
+
     def draw(self):
         if self.visible:
             screen.blit(self.image, self.rect)
@@ -132,28 +133,20 @@ class LevelScreen:
         self.number_of_levels = len(LEVELS)
         self.number_of_screens = int(-(-self.number_of_levels//5))  #trick for ceiling division (negate, floor, then negate again)
         self.current_screen = 0
-        self.level_list = []
+        self.level_list = [i+1 for i in range(self.number_of_levels)]
         self.current_rects = []
-        temp = []
         self.font = pygame.font.SysFont(None, 48)
-        for i in range(self.number_of_levels):
-            if len(temp) < 5:
-                temp.append(i)
-            else:
-                self.level_list.append(temp)
-                temp = []
-        
+        self.small_font = pygame.font.SysFont(None, 24)
+
     def draw_screen(self):
         screen.fill((20,20,40))
-        length = len(self.level_list[self.current_screen%5])
-        levelSelectionText = self.font.render(f"Level Selection Screen", True, (255, 255, 255))
-        screen.blit(levelSelectionText, levelSelectionText.get_rect(center = (SCREENWIDTH/2, 100)))
-        for i in range(length):
-            temp_rect = pygame.Rect(80+220*i, 200 if i%2 == 0 else 500, 250, 250)
-            pygame.draw.rect(screen, (0, 0, 0), temp_rect, 0, 50)
-            self.current_rects.append(temp_rect)
-            text = self.font.render(f"{((self.current_screen*5)+i)+1}", True, (255, 255, 255))
-            screen.blit(text, text.get_rect(center = temp_rect.center))
+        for i in range(self.level_list[self.current_screen:self.current_screen+5]):
+            self.current_rects.append(pygame.Rect(80+220*(i-1), 200 if (i-1)%2 == 0 else 500, 250, 250))
+        for rect in self.current_rects:
+            pygame.draw.rect(screen, (0, 0, 0), rect)
+
+        
+
 #---------------------------------------------------------------------------------------------------------------------
 class Platforms:
     def __init__(self, level):
@@ -180,20 +173,29 @@ class KillPlatforms:
 #---------------------------------------------------------------------------------------------------------------------
 class Gates:
     def __init__(self, level):
-        self.gates_rects = level["gates"] # [[player1 gate rect, blue], [player2 gate rect, red]]
-        self.ticks = 300 # count to 300 (~3 seconds) time in a gate for each player
+        # [[player1 gate rect, image path], [player2 gate rect, image path]]
+        self.gates_rects = [[pygame.Rect(rect), path] for rect, path in level["gates"]]
+        self.ticks = 300                 # count to 300 (~3 seconds) time in a gate for each player
         self.font = pygame.font.SysFont(None, 48)
-        self.players_in_rect = [0,0] # if both players in gate: +=1
+        self.players_in_rect = [0, 0]    # if both players in gate: +=1
+        self.draw_scale = 1.
+        self.images = []
+        for rect, path in self.gates_rects:
+            img = pygame.image.load(path).convert()
+            size = (int(rect.width * self.draw_scale), int(rect.height * self.draw_scale))
+            self.images.append(pygame.transform.scale(img, size))
 
     def update_ticks(self):
         if all(self.players_in_rect):
-            self.ticks-=1
+            self.ticks -= 1
         else:
             self.ticks = 300
 
     def draw_gates(self):
-        for i in range(2):
-            pygame.draw.rect(screen, self.gates_rects[i][1], self.gates_rects[i][0])
+        for i in range(len(self.gates_rects)):
+            image = self.images[i]
+            gate_rect = self.gates_rects[i][0]
+            screen.blit(image, image.get_rect(midbottom=gate_rect.midbottom))
 
     def print_time(self, level):
         self.update_ticks()
@@ -251,7 +253,7 @@ class Game:
         self.level_screen = LevelScreen()
         self.is_running = True
         self.previous_state = "playing"
-        self.state = "menu"                                                 # "menu", "playing", "level"
+        self.state = "playing"                                                 # "menu", "playing", "level"
         self.score = Score()  
         self.level_index = 0
         self.load_level(0)
@@ -298,11 +300,6 @@ class Game:
             keys = pygame.key.get_pressed()
             if keys[pygame.K_w]:  self.player1.jump()
             if keys[pygame.K_UP]: self.player2.jump()            
-        if self.state == "level":
-            for event in pygame.event.get():
-                if event.type == pygame.KEYDOWN:
-                    
-                    print("key has pressed", self.level_screen.current_screen)
 
     def update(self):
         if self.state == "menu":
