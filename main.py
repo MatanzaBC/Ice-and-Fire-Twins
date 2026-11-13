@@ -131,22 +131,50 @@ class MainScreen:
 class LevelScreen:
     def __init__(self):
         self.number_of_levels = len(LEVELS)
-        self.number_of_screens = int(-(-self.number_of_levels//5))  #trick for ceiling division (negate, floor, then negate again)
+        self.number_of_screens = -(-self.number_of_levels // 5)   # trick for ceiling division (negate, floor, then negate again)
         self.current_screen = 0
-        self.level_list = [i+1 for i in range(self.number_of_levels)]
+        self.level_list = [i + 1 for i in range(self.number_of_levels)]
         self.current_rects = []
         self.font = pygame.font.SysFont(None, 48)
         self.small_font = pygame.font.SysFont(None, 24)
+        self.box_size = 200
+        self.box_gap = 40
+
+    def get_clicked_level(self, pos):
+        for rect, level_num in self.current_rects:
+            if rect.collidepoint(pos):
+                return level_num
+        return None
 
     def draw_screen(self):
-        screen.fill((20,20,40))
-        for i in range(self.level_list[self.current_screen:self.current_screen+5]):
-            self.current_rects.append(pygame.Rect(80+220*(i-1), 200 if (i-1)%2 == 0 else 500, 250, 250))
-        for rect in self.current_rects:
-            pygame.draw.rect(screen, (0, 0, 0), rect)
+        screen.fill((20, 20, 40))
+        self.current_screen = self.current_screen % self.number_of_screens
+        start = self.current_screen * 5
+        levels_on_screen = self.level_list[start:start + 5]
+        self.current_rects = []
+        for i in range(len(levels_on_screen)):
+            level_num = levels_on_screen[i]
+            x = 80 + (self.box_size + self.box_gap) * i
+            y = 200 if i % 2 == 0 else 450
+            rect = pygame.Rect(x, y, self.box_size, self.box_size)
+            self.current_rects.append((rect, level_num))
 
-        
+            pygame.draw.rect(screen, (0, 0, 0), rect, 0, 50)
+            hovered = rect.collidepoint(pygame.mouse.get_pos())
+            pygame.draw.rect(screen, (255, 215, 0) if hovered else (255, 255, 255), rect, 3, 50)
 
+            number = self.font.render(str(level_num), True, (255, 255, 255))
+            screen.blit(number, number.get_rect(center=rect.center))
+
+            name = self.small_font.render(LEVELS[level_num - 1]["name"], True, (200, 200, 200))
+            screen.blit(name, name.get_rect(midbottom=(rect.centerx, rect.bottom - 15)))
+
+        title = self.font.render("TiTlE sElEcTiOn ScReEn", True, (255, 255, 255))
+        screen.blit(title, title.get_rect(center=(SCREENWIDTH/2, 100)))
+
+        page_text = f"< page {self.current_screen + 1}/{self.number_of_screens} >     Backspace to go back"
+        page = self.small_font.render(page_text, True, (200, 200, 200))
+        screen.blit(page, page.get_rect(center=(SCREENWIDTH // 2, SCREENHEIGHT - 50)))
 #---------------------------------------------------------------------------------------------------------------------
 class Platforms:
     def __init__(self, level):
@@ -252,8 +280,8 @@ class Game:
         self.menu = MainScreen()
         self.level_screen = LevelScreen()
         self.is_running = True
-        self.previous_state = "playing"
-        self.state = "playing"                                                 # "menu", "playing", "level"
+        self.previous_state = "level"
+        self.state = "menu"                                                 # "menu", "playing", "level"
         self.score = Score()  
         self.level_index = 0
         self.load_level(0)
@@ -296,10 +324,16 @@ class Game:
                         else: temp = self.state; self.state = self.previous_state; self.previous_state = temp
                     if self.state == "level": self.level_screen.current_screen += 1 if event.key == pygame.K_RIGHT else 0
                     if self.state == "level": self.level_screen.current_screen -= 1 if event.key == pygame.K_LEFT else 0
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.state == "level":
+                level_num = self.level_screen.get_clicked_level(event.pos)
+                if level_num is not None:
+                    self.load_level(level_num - 1)      # level numbers start at 1, indexes at 0
+                    self.previous_state = "level"
+                    self.state = "playing"
         if self.state == "playing":
             keys = pygame.key.get_pressed()
             if keys[pygame.K_w]:  self.player1.jump()
-            if keys[pygame.K_UP]: self.player2.jump()            
+            if keys[pygame.K_UP]: self.player2.jump()         
 
     def update(self):
         if self.state == "menu":
