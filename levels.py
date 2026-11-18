@@ -25,8 +25,8 @@ LEVELS = [
         "score pos": (550, 725),
         "kill platforms": [],
         "gates": [
-            [(900, 40, 40, 60), "animations/blue door.jpeg"],
-            [(1100, 40, 40, 60), "animations/red door.jpeg"],
+            [(900, 0, 80, 100), "animations/blue door.jpeg"],
+            [(1100, 0, 80, 100), "animations/red door.jpeg"],
         ],
         "gates timer pos": (100, 325, 200, 20),
     },
@@ -64,8 +64,8 @@ LEVELS = [
             (SCREENWIDTH - 50, 550, 50, 150),
         ],
         "gates": [
-            [(40, 40, 40, 60), "animations/blue door.jpeg"],
-            [(SCREENWIDTH - 80, 40, 40, 60), "animations/red door.jpeg"],
+            [(40, 40, 80, 120), "animations/blue door.jpeg"],
+            [(SCREENWIDTH - 80, 40, 80, 120), "animations/red door.jpeg"],
         ],
         "gates timer pos": (100, 325, 200, 20),
     },
