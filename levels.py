@@ -10,12 +10,12 @@ LEVELS = [
         "bg": (38, 23, 15),
         "spawns": {"p1": (0, SCREENHEIGHT), "p2": (50, SCREENHEIGHT)},
         "platforms": [
-            (0, 700, 1100, 50),     # floor (gap on the right)
+            (0, 700, 1100, 50),
             (700, 575, 200, 20),
             (400, 450, 200, 20),
             (100, 325, 200, 20),
             (400, 200, 200, 20),
-            (700, 100, 580, 20),    # top ledge with the gates
+            (700, 100, 580, 20),
         ],
         "coins": [
             (0, 650),
@@ -55,14 +55,14 @@ LEVELS = [
         ],
         "score pos": (640, 625),
         "kill platforms": [
-            (500, SCREENHEIGHT - 20, 80, 20), 2,
-            (SCREENWIDTH - 580, SCREENHEIGHT - 20, 80, 20), 2,
-            (0, 150, 50, 150), 2,
-            (0, 350, 50, 150), 2,
-            (0, 550, 50, 150), 2,
-            (SCREENWIDTH - 50, 150, 50, 150), 2,
-            (SCREENWIDTH - 50, 350, 50, 150), 2,
-            (SCREENWIDTH - 50, 550, 50, 150), 2,
+            (500, SCREENHEIGHT - 20, 80, 20), 1,
+            (SCREENWIDTH - 580, SCREENHEIGHT - 20, 80, 20), 0,
+            (0, 150, 50, 150), 1,
+            (0, 350, 50, 150), 1,
+            (0, 550, 50, 150), 1,
+            (SCREENWIDTH - 50, 150, 50, 150), 0,
+            (SCREENWIDTH - 50, 350, 50, 150), 0,
+            (SCREENWIDTH - 50, 550, 50, 150), 0,
         ],
         "gates": [
             [(40, 40, 80, 120), "animations/blue door.jpeg"],
@@ -110,7 +110,6 @@ LEVELS = [
         "bg": (30,30,30),
         "spawns": {"p1": (30, 390), "p2": (1200, 100)},
         "platforms": [
-            # left section (player 1)
             (0, 390, 400, 50),
             (0, 150, 400, 50),
             (500, 390, 70, 50),
