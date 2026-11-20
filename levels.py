@@ -106,8 +106,8 @@ LEVELS = [
     },
     {  # ---------------------------------------------------------------- Level 4
         "name": "Level 4",
-        "bg_type": "file",
-        "bg": "animations/image.png",
+        "bg_type": "rgb",
+        "bg": (30,30,30),
         "spawns": {"p1": (30, 390), "p2": (1200, 100)},
         "platforms": [
             # left section (player 1)
