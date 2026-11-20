@@ -1,6 +1,7 @@
 SCREENWIDTH, SCREENHEIGHT = 1280, 800
 BLUE = (0, 0, 255)
 RED = (255, 0, 0)
+# kill platform colours: 0 = blue (kills red), 1 = red (kills blue), 2 = green (kills both)
 
 LEVELS = [
     {  # ---------------------------------------------------------------- Level 1
@@ -54,14 +55,14 @@ LEVELS = [
         ],
         "score pos": (640, 625),
         "kill platforms": [
-            (500, SCREENHEIGHT - 20, 80, 20),
-            (SCREENWIDTH - 580, SCREENHEIGHT - 20, 80, 20),
-            (0, 150, 50, 150),
-            (0, 350, 50, 150),
-            (0, 550, 50, 150),
-            (SCREENWIDTH - 50, 150, 50, 150),
-            (SCREENWIDTH - 50, 350, 50, 150),
-            (SCREENWIDTH - 50, 550, 50, 150),
+            (500, SCREENHEIGHT - 20, 80, 20), 2,
+            (SCREENWIDTH - 580, SCREENHEIGHT - 20, 80, 20), 2,
+            (0, 150, 50, 150), 2,
+            (0, 350, 50, 150), 2,
+            (0, 550, 50, 150), 2,
+            (SCREENWIDTH - 50, 150, 50, 150), 2,
+            (SCREENWIDTH - 50, 350, 50, 150), 2,
+            (SCREENWIDTH - 50, 550, 50, 150), 2,
         ],
         "gates": [
             [(40, 40, 80, 120), "animations/blue door.jpeg"],
@@ -95,7 +96,7 @@ LEVELS = [
         ],
         "score pos": (500, 265),
         "kill platforms": [
-            (0, 500, 100, 50),
+            (0, 500, 100, 50), 2,
         ],
         "gates": [
             [(40, 90, 40, 60), "animations/blue door.jpeg"],
@@ -105,8 +106,8 @@ LEVELS = [
     },
     {  # ---------------------------------------------------------------- Level 4
         "name": "Level 4",
-        "bg_type": "rgb",
-        "bg": (2, 2, 2),
+        "bg_type": "file",
+        "bg": "animations/image.png",
         "spawns": {"p1": (30, 390), "p2": (1200, 100)},
         "platforms": [
             # left section (player 1)
@@ -130,7 +131,7 @@ LEVELS = [
         ],
         "score pos": (200, 75),
         "kill platforms": [
-            (400, 400, 30, 400),
+            (400, 400, 30, 400), 2,
         ],
         "gates": [
             [(300, 300, 300, 300), "animations/blue door.jpeg"],
@@ -149,7 +150,7 @@ LEVELS = [
         "coins": [],
         "score pos": (400, 725),
         "kill platforms": [
-            (0, 500, 100, 50),
+            (0, 500, 100, 50), 2,
         ],
         "gates": [
             [(300, 300, 300, 300), "animations/blue door.jpeg"],

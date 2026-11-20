@@ -50,9 +50,14 @@ class Player:
             if coin_rect.colliderect(self.rect) and coin_rect not in coins.collected_coins:
                 return coin_rect
 
-    def is_adjacent(self, rect1, rect2):
+    def is_adjacent(self, rect1, rect2, colour):
         if rect1.inflate(2,2).colliderect(rect2):
-            game.reset_level()
+            if colour == 2:
+                game.reset_level()
+            elif colour == 0 and self.player_num == 1:
+                game.reset_level()
+            elif colour == 1 and self.player_num == 0:
+                game.reset_level()
 
     def update(self, platforms, coins, kill_platforms, gates):
         if self.is_moving_left: self.dx -= self.accel                                       #movement physics based on keys
@@ -98,8 +103,8 @@ class Player:
         if rect:= self.is_touching_coin(coins):                                             #collect coin
             coins.collect_coin(rect)
 
-        for plat_rect in kill_platforms:                                                    #kill platforms
-            self.is_adjacent(self.rect, plat_rect) 
+        for plat_rect, colour in kill_platforms:                                            #kill platforms
+            self.is_adjacent(self.rect, plat_rect, colour)
 
         gates.players_in_rect[self.player_num] = self.rect.colliderect(gates.gates_rects[self.player_num][0])   #gates
 
@@ -235,11 +240,17 @@ class Platforms:
 #---------------------------------------------------------------------------------------------------------------------
 class KillPlatforms:
     def __init__(self, level):
-        self.rects = [pygame.Rect(*p) for p in level["kill platforms"]]
+        self.kill_platforms = level["kill platforms"]
+        self.rects = [[pygame.Rect(rect), colour] for rect, colour in zip(self.kill_platforms[::2], self.kill_platforms[1::2])]
 
     def draw_platforms(self):
-        for rectangle in self.rects:
-            pygame.draw.rect(screen, (255, 0, 0), rectangle)
+        for rect, colour in self.rects:
+            if colour == 0:
+                pygame.draw.rect(screen, (0, 0, 255), rect)
+            elif colour == 1:
+                pygame.draw.rect(screen, (255, 0, 0), rect)
+            elif colour == 2:
+                pygame.draw.rect(screen, (0, 255, 0), rect)
 #---------------------------------------------------------------------------------------------------------------------
 class Gates:
     def __init__(self, level):
