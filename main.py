@@ -1,6 +1,6 @@
 from levels import LEVELS, SCREENWIDTH, SCREENHEIGHT
 import pygame
-import socket, threading
+import socket, select, json, time
 
 pygame.init()
 screen = pygame.display.set_mode((SCREENWIDTH, SCREENHEIGHT),pygame.SCALED | pygame.FULLSCREEN)
@@ -8,29 +8,74 @@ clock = pygame.time.Clock()
 pygame.mouse.set_visible(False)
 pygame.event.set_grab(False)
 #---------------------------------------------------------------------------------------------------------------------
+font = pygame.font.SysFont(None, 48)
+
+def draw_lines(lines, fill=True):                                                           # draw text in middle of screen
+    if fill: screen.fill((20, 20, 40))
+    for i, line in enumerate(lines):
+        text = font.render(line, True, (255, 255, 255))
+        screen.blit(text, text.get_rect(center=(SCREENWIDTH // 2, SCREENHEIGHT // 2 - 50 + i * 60)))
+
+
+
 class Network:
     def __init__(self):
-        self.server = None              # listening socket (host only)
-        self.conn = None                # the connection to the other player
-        self.connected = False
-        self.running = True
-        self.error = None               # text to show the player if something went wrong
-        self.latest = None              # newest message received
-        self.lock = threading.Lock()    # stops the two threads touching self.latest at the same time
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.other = None
+        self.last_heard = time.time()                                                       # time since last heard
         self.PORT = 50007
-        
-    def get_local_ip():
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    def host(self):                                                                         # host listens on port
+        self.sock.bind(("", self.PORT))
+
+    def get_my_ip(self):
         try:
-            sock.connect(("8.8.8.8", 80))                                                          # pick the right network card
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.connect(("8.8.8.8", 80))
             return sock.getsockname()[0]
         except OSError:
-            return socket.gethostbyname(socket.gethostname())
-        finally:
-            sock.close()
+            return "not connected to a network"
 
-    def host(self):
-        pass
+    def check_for_player(self):                                                             # return when player 2 says hello (player 2 check)
+        if select.select([self.sock], [], [], 0)[0]:
+            data, address = self.sock.recvfrom(4096)
+            self.other = address
+            self.last_heard = time.time()
+            self.send({"hello": True}) # reply for reverse on client
+            return True
+        return False
+
+    def join(self, ip):                                                                     # client only
+        self.sock.settimeout(1)
+        for attempt in range(3):
+            try:
+                self.sock.sendto(json.dumps({"pneumonultramicroscopicsilicovolcanoconiosis": True}).encode(), (ip, self.PORT))
+                data, address = self.sock.recvfrom(4096)                                    # wait a second for response
+                self.other = address
+                self.last_heard = time.time()
+                self.sock.settimeout(None)
+                return True
+            except socket.timeout:                                                          #try again
+                continue
+            except OSError:
+                return False
+        return False
+
+    def send(self, data):                                                                   # send messages
+        self.sock.sendto(json.dumps(data).encode(), self.other)
+
+    def receive(self):                                                                      # get messages
+        newest = None
+        while select.select([self.sock], [], [], 0)[0]:
+            data, address = self.sock.recvfrom(4096)
+            if address == self.other:
+                newest = json.loads(data)
+                self.last_heard = time.time()
+        if time.time() - self.last_heard > 3:
+            raise ConnectionError("no messages for 3 seconds, the other player left")
+        return newest
+
+    def close(self):
+        self.sock.close()
 #---------------------------------------------------------------------------------------------------------------------
 class Player:
     def __init__(self, x, y, filename, player_num):
@@ -45,6 +90,7 @@ class Player:
         self.is_moving_right = False
         self.is_in_air = False
         self.visible = True
+        self.remote = False                                                                 #True on the host for player 2: the client sends where it is
 
         self.accel = 0.1      # how fast you speed up
         self.friction = 0.2   #how fast you slow down when no key is held                   ICE IS 0.02
@@ -52,8 +98,8 @@ class Player:
         self.gravity = 0.3
         self.jump_acceleration = 10
 
-    def spawn(self,x,y):                                                                    #spawn/respawn character to beginning
-        self.x, self.y = float(x), float(y)                                                 #set as floats, rect loses accuracy as int()
+    def spawn(self,x,y):
+        self.x, self.y = float(x), float(y)
         self.rect.left, self.rect.bottom = x, y
         self.dx, self.dy = 0, 0
 
@@ -85,6 +131,10 @@ class Player:
                 game.reset_level()
 
     def update(self, platforms, coins, kill_platforms, gates):
+        if not self.remote: self.move(platforms)
+        self.interact(coins, kill_platforms, gates)
+
+    def move(self, platforms):                                                              #physics: keys, gravity, walls and floors
         if self.is_moving_left: self.dx -= self.accel                                       #movement physics based on keys
         if self.is_moving_right: self.dx += self.accel
             
@@ -125,13 +175,14 @@ class Player:
             self.rect.bottom = grounded.top
             self.y = float(self.rect.bottom)
 
-        if rect:= self.is_touching_coin(coins):                                             #collect coin
+    def interact(self, coins, kill_platforms, gates):                                       #coins, kill platforms and gates (online- only the host does it)
+        if rect:= self.is_touching_coin(coins):                                             
             coins.collect_coin(rect)
 
-        for plat_rect, colour in kill_platforms:                                            #kill platforms
+        for plat_rect, colour in kill_platforms:                                            
             self.is_adjacent(self.rect, plat_rect, colour)
 
-        gates.players_in_rect[self.player_num] = self.rect.colliderect(gates.gates_rects[self.player_num][0])   #gates
+        gates.players_in_rect[self.player_num] = self.rect.colliderect(gates.gates_rects[self.player_num][0]) 
 
     def draw(self):
         if self.visible:
@@ -228,7 +279,7 @@ class EndScreen:
         self.background = None
 
     def open(self, title):                                                                  #keep a darkened copy of the level to draw behind the box
-        self.title = self.font.render(title, True, (255, 255, 255))                           #"LEVEL COMPLETE" or "PAUSED"
+        self.title = self.font.render(title, True, (255, 255, 255))
         self.background = screen.copy()
         self.background.blit(self.dim, (0, 0))
 
@@ -302,8 +353,8 @@ class Gates:
         for image, (gate_rect, path) in zip(self.images, self.gates_rects):
             screen.blit(image, image.get_rect(midbottom=gate_rect.midbottom))
 
-    def print_time(self, level):
-        self.update_ticks()
+    def print_time(self, level, simulate=True):
+        if simulate: self.update_ticks()                                                               #client gets ticks from the host instead
         if self.ticks != self.max_ticks:
             seconds_left = self.ticks / 100
             text = self.font.render(f"{seconds_left:.1f}", True, (255, 255, 255))
@@ -366,15 +417,23 @@ class Game:
         self.level_screen = LevelScreen()
         self.end_screen = EndScreen()
         self.party_screen = PartyScreen()
-        self.is_running = True
-        self.state = "menu"                                                 # "menu", "level", "playing", "end", "party"
-        self.score = Score()  
-        self.load_level(0)
         self.printables = Printables()
-        self.mode = "solo"                                                  # "solo", "party"
+        self.is_running = True
+        self.state = "menu"                                                 # "menu", "level", "playing", "end", "party", "hosting", "joining", "client"
+        self.score = Score()
+        self.level_loads = 0
+        self.load_level(0)
+        self.mode = "solo"
+        self.net = None
+        self.ip_text = ""
+        self.join_message = ""
+        self.my_ip = ""
+        self.host_state = "level"
+        self.host_round = -1
 
     def load_level(self, index):
-        self.level_index = index % len(LEVELS)      # wrap around after the last level
+        self.level_loads += 1
+        self.level_index = index % len(LEVELS)
         self.level = LEVELS[self.level_index]
         self.bg = pygame.transform.scale(pygame.image.load(self.level["bg"]).convert(), (SCREENWIDTH,SCREENHEIGHT)) if self.level["bg_type"] == "file" else self.level["bg"]
         self.platforms = Platforms(self.level)
@@ -388,31 +447,97 @@ class Game:
         self.score.reset_level()
         self.load_level(self.level_index)
 
+    def leave_party(self):                                                  # back to solo, e.g. ESC or the other player left
+        if self.net: self.net.close()
+        self.net = None
+        self.mode = "solo"
+        self.state = "menu"
+        self.player2.is_moving_left = self.player2.is_moving_right = False
+        self.player2.remote = False
+
+    def update_network(self):                                               # run every frame when online
+        try:
+            if self.mode == "host":
+                p2 = self.net.receive()
+                if p2 and p2.get("round") == self.level_loads:
+                    self.player2.spawn(p2["x"], p2["y"])
+                self.net.send({
+                    "state": self.state,
+                    "level": self.level_index,
+                    "round": self.level_loads,
+                    "player1": [round(self.player1.x), round(self.player1.y)],
+                    "score": self.score.score,
+                    "coins": [i for i, coin in enumerate(self.score.coins) if coin in self.score.collected_coins],
+                    "ticks": self.gates.ticks,
+                })
+            elif self.mode == "client":
+                game_data = self.net.receive()
+                if game_data and "state" in game_data:
+                    self.host_state = game_data["state"]
+                    if game_data["round"] != self.host_round:
+                        self.host_round = game_data["round"]
+                        self.load_level(game_data["level"])
+                    self.player1.spawn(*game_data["player1"])
+                    self.score.score = game_data["score"]
+                    self.score.collected_coins[:] = [self.score.coins[i] for i in game_data["coins"]]
+                    self.gates.ticks = game_data["ticks"]
+
+                if self.host_state == "playing":
+                    keys = pygame.key.get_pressed()
+                    self.player2.is_moving_left = keys[pygame.K_a] or keys[pygame.K_LEFT]
+                    self.player2.is_moving_right = keys[pygame.K_d] or keys[pygame.K_RIGHT]
+                    if keys[pygame.K_w] or keys[pygame.K_UP]: self.player2.jump()
+                    self.player2.move(self.platforms.rects)
+                self.net.send({"x": round(self.player2.x), "y": round(self.player2.y), "round": self.host_round})
+        except OSError:                                                     # connection lost
+            self.leave_party()
+
     def handle_events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.is_running = False
+            elif self.mode == "client":
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE: self.leave_party()
+            elif self.state == "joining" and event.type == pygame.KEYDOWN:  # typing the host's IP
+                if event.key == pygame.K_ESCAPE: self.state = "party"
+                elif event.key == pygame.K_BACKSPACE: self.ip_text = self.ip_text[:-1]
+                elif event.key == pygame.K_RETURN:
+                    draw_lines(["Connecting..."]); pygame.display.update()
+                    self.net = Network()
+                    if self.net.join(self.ip_text): self.mode = "client"; self.state = "client"; self.host_state = "level"; self.host_round = -1
+                    else: self.net = None; self.join_message = "Couldn't connect, check the IP"
+                elif event.unicode in list("0123456789."):
+                    self.ip_text += event.unicode
             elif event.type in (pygame.KEYDOWN, pygame.KEYUP):
                 down = event.type == pygame.KEYDOWN
                 if event.key == pygame.K_a:     self.player1.is_moving_left = down
                 if event.key == pygame.K_d:     self.player1.is_moving_right = down
-                if event.key == pygame.K_LEFT:  self.player2.is_moving_left = down
-                if event.key == pygame.K_RIGHT: self.player2.is_moving_right = down
+                if self.mode == "solo":
+                    if event.key == pygame.K_LEFT:  self.player2.is_moving_left = down
+                    if event.key == pygame.K_RIGHT: self.player2.is_moving_right = down
                 if down:
                     if event.key == pygame.K_ESCAPE:                                 # (playing <-> end screen) -> level screen -> menu -> quit
                         if self.state == "menu": self.is_running = False                                    # menu -> end game
-                        elif self.state == "level": self.state = "menu"                                     # level screen to menu
+                        elif self.state == "level" and self.mode == "host": self.leave_party()              # host leaves party
                         elif self.state == "playing": self.end_screen.open("PAUSED"); self.state = "end"    # playing to end screen
                         elif self.state == "end" and self.gates.ticks > 0: self.state = "playing"           # end screen to playing
                         elif self.state == "end": self.state = "level"                                      # end screen to level (when game completed)
+                        elif self.state == "hosting": self.leave_party(); self.state = "party"              # stop waiting for player 2
                         else: self.state = "menu"                                                           # misc to menu
                     if self.state == "level" and event.key == pygame.K_RIGHT: self.level_screen.current_screen += 1
                     if self.state == "level" and event.key == pygame.K_LEFT:  self.level_screen.current_screen -= 1
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                if self.state == "menu" and self.menu.play_button.is_clicked(event.pos):
-                    self.state = "level"
-                if self.state == "menu" and self.menu.party_button.is_clicked(event.pos):
-                                    self.state = "party"
+                if self.state == "menu":
+                    if self.menu.play_button.is_clicked(event.pos): self.state = "level"
+                    elif self.menu.party_button.is_clicked(event.pos): self.state = "party"
+                elif self.state == "party":
+                    if self.party_screen.create_party_button.is_clicked(event.pos):
+                        self.net = Network(); self.net.host()
+                        self.my_ip = self.net.get_my_ip()
+                        self.mode = "host"; self.state = "hosting"
+                        self.player2.remote = True
+                    elif self.party_screen.join_party_button.is_clicked(event.pos):
+                        self.ip_text = ""; self.join_message = ""; self.state = "joining"
                 elif self.state == "level":
                     level_num = self.level_screen.get_clicked_level(event.pos)
                     if level_num is not None:
@@ -426,33 +551,41 @@ class Game:
         if self.state == "playing":
             keys = pygame.key.get_pressed()
             if keys[pygame.K_w]:  self.player1.jump()
-            if keys[pygame.K_UP]: self.player2.jump()         
+            if keys[pygame.K_UP] and self.mode == "solo": self.player2.jump()
 
     def update(self):
+        if self.net and self.net.other: self.update_network()
+        in_level = self.state == "playing" or (self.state == "client" and self.host_state == "playing")
+        pygame.mouse.set_visible(not in_level)
+        pygame.event.set_grab(in_level)
         if self.state == "menu":
             self.menu.draw()
-            pygame.mouse.set_visible(True)
-            pygame.event.set_grab(False)
         elif self.state == "playing":
-            pygame.mouse.set_visible(False)
-            pygame.event.set_grab(True)
             self.printables.draw(self.level, self.bg, self.platforms, self.kill_platforms, self.score, self.player_list, self.gates)
-            if self.gates.ticks <= 0:                                       # both players through the gates
+            if self.gates.ticks <= 0:
                 self.end_screen.open("LEVEL COMPLETE")
                 self.state = "end"
         elif self.state == "level":
             self.level_screen.draw_screen()
-            pygame.mouse.set_visible(True)
-            pygame.event.set_grab(False)
         elif self.state == "end":
             self.end_screen.draw_endscreen(self.score.score)
-            pygame.mouse.set_visible(True)
-            pygame.event.set_grab(False)
         elif self.state == "party":
             self.party_screen.draw()
+        elif self.state == "hosting":
+            draw_lines(["WAITING FOR PLAYER 2...", f"Your IP: {self.my_ip}", "ESC to cancel"])
+            if self.net.check_for_player(): self.state = "level"
+        elif self.state == "joining":
+            draw_lines(["TYPE THE HOST'S IP:", self.ip_text + "_", self.join_message, "ENTER to join     ESC to go back"])
+        elif self.state == "client":
+            if self.host_state in ("playing", "end"):
+                self.printables.draw(self.level, self.bg, self.platforms, self.kill_platforms, self.score, self.player_list, self.gates, False)
+                if self.host_state == "end":
+                    draw_lines(["LEVEL COMPLETE" if self.gates.ticks <= 0 else "PAUSED", "Waiting for the host..."], fill=False)
+            else:
+                draw_lines(["CONNECTED!", "Waiting for the host to pick a level...", "ESC to leave"])
 #---------------------------------------------------------------------------------------------------------------------
 class Printables:
-    def draw(self, level, bg, platforms, kill_platforms, score, players, gates):
+    def draw(self, level, bg, platforms, kill_platforms, score, players, gates, simulate=True):   #simulate=False on client, host does physics
         # order of printables = bg, plat, gates, kill plat, score, players
         
         screen.blit(bg, (0, 0)) if level["bg_type"] == "file" else screen.fill(bg)
@@ -461,9 +594,9 @@ class Printables:
         kill_platforms.draw_platforms()
         score.draw_coins()
         score.print_score(level)
-        gates.print_time(level)
+        gates.print_time(level, simulate)
         for player in players:
-            player.update(platforms.rects, score, kill_platforms.rects,gates)
+            if simulate: player.update(platforms.rects, score, kill_platforms.rects,gates)
             player.draw()     
 #---------------------------------------------------------------------------------------------------------------------
 
@@ -473,4 +606,5 @@ while game.is_running:
     game.update()
     pygame.display.update()
     clock.tick(101)
+if game.net: game.net.close()
 pygame.quit()
