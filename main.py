@@ -1,11 +1,36 @@
 from levels import LEVELS, SCREENWIDTH, SCREENHEIGHT
 import pygame
+import socket, threading
 
 pygame.init()
 screen = pygame.display.set_mode((SCREENWIDTH, SCREENHEIGHT),pygame.SCALED | pygame.FULLSCREEN)
 clock = pygame.time.Clock()
 pygame.mouse.set_visible(False)
 pygame.event.set_grab(False)
+#---------------------------------------------------------------------------------------------------------------------
+class Network:
+    def __init__(self):
+        self.server = None              # listening socket (host only)
+        self.conn = None                # the connection to the other player
+        self.connected = False
+        self.running = True
+        self.error = None               # text to show the player if something went wrong
+        self.latest = None              # newest message received
+        self.lock = threading.Lock()    # stops the two threads touching self.latest at the same time
+        self.PORT = 50007
+        
+    def get_local_ip():
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            sock.connect(("8.8.8.8", 80))                                                          # pick the right network card
+            return sock.getsockname()[0]
+        except OSError:
+            return socket.gethostbyname(socket.gethostname())
+        finally:
+            sock.close()
+
+    def host(self):
+        pass
 #---------------------------------------------------------------------------------------------------------------------
 class Player:
     def __init__(self, x, y, filename, player_num):
@@ -323,8 +348,14 @@ class Score:
         text = self.font.render(f"SCORE: {self.score}", True, (255, 255, 255))
         screen.blit(text, text.get_rect(center=level["score pos"]))
 #---------------------------------------------------------------------------------------------------------------------
-class Party:
-    pass
+class PartyScreen:
+    def __init__(self):
+        self.font = pygame.font.SysFont(None, 48)
+        self.create_party_button = Button("CREATE PARTY", ((SCREENWIDTH // 2)-300, SCREENHEIGHT // 2), (300, 200))
+        self.join_party_button = Button("JOIN PARTY", ((SCREENWIDTH // 2)+300, SCREENHEIGHT // 2), (300, 200))
+    def draw(self):
+        screen.fill((20,20,40))
+        self.create_party_button.draw(); self.join_party_button.draw()
 #---------------------------------------------------------------------------------------------------------------------
 class Game:
     def __init__(self):
@@ -334,6 +365,7 @@ class Game:
         self.menu = MainScreen()
         self.level_screen = LevelScreen()
         self.end_screen = EndScreen()
+        self.party_screen = PartyScreen()
         self.is_running = True
         self.state = "menu"                                                 # "menu", "level", "playing", "end", "party"
         self.score = Score()  
@@ -368,17 +400,19 @@ class Game:
                 if event.key == pygame.K_RIGHT: self.player2.is_moving_right = down
                 if down:
                     if event.key == pygame.K_ESCAPE:                                 # (playing <-> end screen) -> level screen -> menu -> quit
-                        if self.state == "menu": self.is_running = False
-                        elif self.state == "level": self.state = "menu"
-                        elif self.state == "playing": self.end_screen.open("PAUSED"); self.state = "end"
-                        elif self.state == "end" and self.gates.ticks > 0: self.state = "playing"      # paused: back to the game
-                        elif self.state == "end": self.state = "level"                                 # level complete: nothing to go back to
-                        else: self.state = "menu"
+                        if self.state == "menu": self.is_running = False                                    # menu -> end game
+                        elif self.state == "level": self.state = "menu"                                     # level screen to menu
+                        elif self.state == "playing": self.end_screen.open("PAUSED"); self.state = "end"    # playing to end screen
+                        elif self.state == "end" and self.gates.ticks > 0: self.state = "playing"           # end screen to playing
+                        elif self.state == "end": self.state = "level"                                      # end screen to level (when game completed)
+                        else: self.state = "menu"                                                           # misc to menu
                     if self.state == "level" and event.key == pygame.K_RIGHT: self.level_screen.current_screen += 1
                     if self.state == "level" and event.key == pygame.K_LEFT:  self.level_screen.current_screen -= 1
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if self.state == "menu" and self.menu.play_button.is_clicked(event.pos):
                     self.state = "level"
+                if self.state == "menu" and self.menu.party_button.is_clicked(event.pos):
+                                    self.state = "party"
                 elif self.state == "level":
                     level_num = self.level_screen.get_clicked_level(event.pos)
                     if level_num is not None:
@@ -414,6 +448,8 @@ class Game:
             self.end_screen.draw_endscreen(self.score.score)
             pygame.mouse.set_visible(True)
             pygame.event.set_grab(False)
+        elif self.state == "party":
+            self.party_screen.draw()
 #---------------------------------------------------------------------------------------------------------------------
 class Printables:
     def draw(self, level, bg, platforms, kill_platforms, score, players, gates):
