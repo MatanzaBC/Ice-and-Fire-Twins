@@ -9,21 +9,20 @@ pygame.mouse.set_visible(False)
 pygame.event.set_grab(False)
 #---------------------------------------------------------------------------------------------------------------------
 font = pygame.font.SysFont(None, 48)
-
+#---------------------------------------------------------------------------------------------------------------------
 def draw_lines(lines, fill=True):                                                           # draw text in middle of screen
     if fill: screen.fill((20, 20, 40))
     for i, line in enumerate(lines):
         text = font.render(line, True, (255, 255, 255))
         screen.blit(text, text.get_rect(center=(SCREENWIDTH // 2, SCREENHEIGHT // 2 - 50 + i * 60)))
-
-
-
+#---------------------------------------------------------------------------------------------------------------------
 class Network:
     def __init__(self):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.other = None
         self.last_heard = time.time()                                                       # time since last heard
         self.PORT = 50007
+
     def host(self):                                                                         # host listens on port
         self.sock.bind(("", self.PORT))
 
@@ -599,7 +598,9 @@ class Printables:
             if simulate: player.update(platforms.rects, score, kill_platforms.rects,gates)
             player.draw()     
 #---------------------------------------------------------------------------------------------------------------------
-
+class Sounds:
+    pass
+#---------------------------------------------------------------------------------------------------------------------
 game = Game()
 while game.is_running:
     game.handle_events()
