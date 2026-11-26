@@ -1,16 +1,19 @@
 from levels import LEVELS, SCREENWIDTH, SCREENHEIGHT
+from ssounds import ssounds
 import pygame
 import socket, select, json, time
-
+import random
+#---------------------------------------------------------------------------------------------------------------------
 pygame.init()
-screen = pygame.display.set_mode((SCREENWIDTH, SCREENHEIGHT),pygame.SCALED | pygame.FULLSCREEN)
+screen = pygame.display.set_mode((SCREENWIDTH, SCREENHEIGHT)) #,pygame.SCALED | pygame.FULLSCREEN)
 clock = pygame.time.Clock()
 pygame.mouse.set_visible(False)
 pygame.event.set_grab(False)
+sounds = ssounds
 #---------------------------------------------------------------------------------------------------------------------
 font = pygame.font.SysFont(None, 48)
 #---------------------------------------------------------------------------------------------------------------------
-def draw_lines(lines, fill=True):                                                           # draw text in middle of screen
+def draw_lines(lines, fill=True):
     if fill: screen.fill((20, 20, 40))
     for i, line in enumerate(lines):
         text = font.render(line, True, (255, 255, 255))
@@ -193,14 +196,18 @@ class Button:
         self.text = self.font.render(text, True, (255, 255, 255))
         self.rect = pygame.Rect(0, 0, *size)
         self.rect.center = center
+        self.hovered = None
 
     def is_clicked(self, pos):
         return self.rect.collidepoint(pos)
 
     def draw(self):
         pygame.draw.rect(screen, (0, 0, 0), self.rect, 0, 50)
-        hovered = self.rect.collidepoint(pygame.mouse.get_pos())
-        pygame.draw.rect(screen, (255, 215, 0) if hovered else (255, 255, 255), self.rect, 3, 50)
+        temp = self.hovered
+        self.hovered = self.rect.collidepoint(pygame.mouse.get_pos())
+        if not temp and self.hovered:
+            sounds.play("hover")
+        pygame.draw.rect(screen, (255, 215, 0) if self.hovered else (255, 255, 255), self.rect, 3, 50)
         screen.blit(self.text, self.text.get_rect(center=self.rect.center))
 #---------------------------------------------------------------------------------------------------------------------
 class MainScreen:
@@ -220,17 +227,26 @@ class LevelScreen:
         self.number_of_levels = len(LEVELS)
         self.number_of_screens = -(-self.number_of_levels // 5)   # trick for ceiling division (negate, floor, then negate again)
         self.current_screen = 0
-        self.level_list = list(range(1, self.number_of_levels + 1))
-        self.current_rects = []
         self.font = pygame.font.SysFont(None, 48)
         self.small_font = pygame.font.SysFont(None, 24)
         self.title = self.font.render("TiTlE sElEcTiOn ScReEn", True, (255, 255, 255))
         self.box_size = 200
         self.box_gap = 40
 
+        self.buttons = []                                         # (button, level number, name text)
+        for index, level in enumerate(LEVELS):
+            i = index % 5
+            x = 80 + (self.box_size + self.box_gap) * i
+            y = 200 if i % 2 == 0 else 450
+            center = (x + self.box_size // 2, y + self.box_size // 2)
+            button = Button(str(index + 1), center, (self.box_size, self.box_size))
+            name = self.small_font.render(level["name"], True, (200, 200, 200))
+            self.buttons.append((button, index + 1, name))
+        self.current_buttons = []
+
     def get_clicked_level(self, pos):
-        for rect, level_num in self.current_rects:
-            if rect.collidepoint(pos):
+        for button, level_num, name in self.current_buttons:
+            if button.is_clicked(pos):
                 return level_num
         return None
 
@@ -238,24 +254,11 @@ class LevelScreen:
         screen.fill((20, 20, 40))
         self.current_screen = self.current_screen % self.number_of_screens
         start = self.current_screen * 5
-        levels_on_screen = self.level_list[start:start + 5]
-        self.current_rects = []
-        mouse_pos = pygame.mouse.get_pos()
-        for i, level_num in enumerate(levels_on_screen):
-            x = 80 + (self.box_size + self.box_gap) * i
-            y = 200 if i % 2 == 0 else 450
-            rect = pygame.Rect(x, y, self.box_size, self.box_size)
-            self.current_rects.append((rect, level_num))
+        self.current_buttons = self.buttons[start:start + 5]
 
-            pygame.draw.rect(screen, (0, 0, 0), rect, 0, 50)
-            hovered = rect.collidepoint(mouse_pos)
-            pygame.draw.rect(screen, (255, 215, 0) if hovered else (255, 255, 255), rect, 3, 50)
-
-            number = self.font.render(str(level_num), True, (255, 255, 255))
-            screen.blit(number, number.get_rect(center=rect.center))
-
-            name = self.small_font.render(LEVELS[level_num - 1]["name"], True, (200, 200, 200))
-            screen.blit(name, name.get_rect(midbottom=(rect.centerx, rect.bottom - 15)))
+        for button, level_num, name in self.current_buttons:
+            button.draw()                                         # box, hover colour, hover sound and number
+            screen.blit(name, name.get_rect(midbottom=(button.rect.centerx, button.rect.bottom - 15)))
 
         screen.blit(self.title, self.title.get_rect(center=(SCREENWIDTH/2, 100)))
 
@@ -277,7 +280,7 @@ class EndScreen:
         self.dim.set_alpha(150)
         self.background = None
 
-    def open(self, title):                                                                  #keep a darkened copy of the level to draw behind the box
+    def open(self, title):
         self.title = self.font.render(title, True, (255, 255, 255))
         self.background = screen.copy()
         self.background.blit(self.dim, (0, 0))
@@ -403,6 +406,7 @@ class PartyScreen:
         self.font = pygame.font.SysFont(None, 48)
         self.create_party_button = Button("CREATE PARTY", ((SCREENWIDTH // 2)-300, SCREENHEIGHT // 2), (300, 200))
         self.join_party_button = Button("JOIN PARTY", ((SCREENWIDTH // 2)+300, SCREENHEIGHT // 2), (300, 200))
+
     def draw(self):
         screen.fill((20,20,40))
         self.create_party_button.draw(); self.join_party_button.draw()
@@ -491,66 +495,129 @@ class Game:
         except OSError:                                                     # connection lost
             self.leave_party()
 
+    def go_forward(self, state):                                            # step closer to playing
+        self.state = state
+        sounds.play("opendoor")
+
+    def go_back(self, state):                                               # step closer to the menu
+        self.state = state
+        sounds.play("closedoor")
+
     def handle_events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.is_running = False
-            elif self.mode == "client":
-                if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE: self.leave_party()
-            elif self.state == "joining" and event.type == pygame.KEYDOWN:  # typing the host's IP
-                if event.key == pygame.K_ESCAPE: self.state = "party"
-                elif event.key == pygame.K_BACKSPACE: self.ip_text = self.ip_text[:-1]
-                elif event.key == pygame.K_RETURN:
-                    draw_lines(["Connecting..."]); pygame.display.update()
-                    self.net = Network()
-                    if self.net.join(self.ip_text): self.mode = "client"; self.state = "client"; self.host_state = "level"; self.host_round = -1
-                    else: self.net = None; self.join_message = "Couldn't connect, check the IP"
-                elif event.unicode in list("0123456789."):
-                    self.ip_text += event.unicode
+            elif self.mode == "client":                                     # the host runs everything, client can only leave
+                self.handle_client_event(event)
+            elif self.state == "joining":                                   # typing the host's IP
+                self.handle_join_typing(event)
             elif event.type in (pygame.KEYDOWN, pygame.KEYUP):
-                down = event.type == pygame.KEYDOWN
-                if event.key == pygame.K_a:     self.player1.is_moving_left = down
-                if event.key == pygame.K_d:     self.player1.is_moving_right = down
-                if self.mode == "solo":
-                    if event.key == pygame.K_LEFT:  self.player2.is_moving_left = down
-                    if event.key == pygame.K_RIGHT: self.player2.is_moving_right = down
-                if down:
-                    if event.key == pygame.K_ESCAPE:                                 # (playing <-> end screen) -> level screen -> menu -> quit
-                        if self.state == "menu": self.is_running = False                                    # menu -> end game
-                        elif self.state == "level" and self.mode == "host": self.leave_party()              # host leaves party
-                        elif self.state == "playing": self.end_screen.open("PAUSED"); self.state = "end"    # playing to end screen
-                        elif self.state == "end" and self.gates.ticks > 0: self.state = "playing"           # end screen to playing
-                        elif self.state == "end": self.state = "level"                                      # end screen to level (when game completed)
-                        elif self.state == "hosting": self.leave_party(); self.state = "party"              # stop waiting for player 2
-                        else: self.state = "menu"                                                           # misc to menu
-                    if self.state == "level" and event.key == pygame.K_RIGHT: self.level_screen.current_screen += 1
-                    if self.state == "level" and event.key == pygame.K_LEFT:  self.level_screen.current_screen -= 1
+                self.handle_key(event)
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                if self.state == "menu":
-                    if self.menu.play_button.is_clicked(event.pos): self.state = "level"
-                    elif self.menu.party_button.is_clicked(event.pos): self.state = "party"
-                elif self.state == "party":
-                    if self.party_screen.create_party_button.is_clicked(event.pos):
-                        self.net = Network(); self.net.host()
-                        self.my_ip = self.net.get_my_ip()
-                        self.mode = "host"; self.state = "hosting"
-                        self.player2.remote = True
-                    elif self.party_screen.join_party_button.is_clicked(event.pos):
-                        self.ip_text = ""; self.join_message = ""; self.state = "joining"
-                elif self.state == "level":
-                    level_num = self.level_screen.get_clicked_level(event.pos)
-                    if level_num is not None:
-                        self.load_level(level_num - 1)      # level numbers start at 1, indexes at 0
-                        self.state = "playing"
-                elif self.state == "end":
-                    button = self.end_screen.get_clicked_button(event.pos)
-                    if button == "next": self.load_level(self.level_index + 1); self.state = "playing"
-                    elif button == "retry": self.reset_level(); self.state = "playing"
-                    elif button == "levels": self.state = "level"
-        if self.state == "playing":
+                self.handle_click(event.pos)
+
+        if self.state == "playing":                                         # held keys: jumping
             keys = pygame.key.get_pressed()
-            if keys[pygame.K_w]:  self.player1.jump()
+            if keys[pygame.K_w]: self.player1.jump()
             if keys[pygame.K_UP] and self.mode == "solo": self.player2.jump()
+
+    def handle_client_event(self, event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+            self.leave_party()
+            self.go_back("menu")
+
+    def handle_join_typing(self, event):
+        if event.type != pygame.KEYDOWN:
+            return
+        if event.key == pygame.K_ESCAPE:
+            self.go_back("party")
+        elif event.key == pygame.K_BACKSPACE:
+            self.ip_text = self.ip_text[:-1]
+        elif event.key == pygame.K_RETURN:
+            draw_lines(["Connecting..."]); pygame.display.update()
+            self.net = Network()
+            if self.net.join(self.ip_text):
+                self.mode = "client"
+                self.host_state = "level"
+                self.host_round = -1
+                self.go_forward("client")
+            else:
+                self.net.close()
+                self.net = None
+                self.join_message = "Couldn't connect, check the IP"
+        elif event.unicode in list("0123456789."):
+            self.ip_text += event.unicode
+
+    def handle_key(self, event):
+        down = event.type == pygame.KEYDOWN
+        if event.key == pygame.K_a: self.player1.is_moving_left = down
+        if event.key == pygame.K_d: self.player1.is_moving_right = down
+        if self.mode == "solo":
+            if event.key == pygame.K_LEFT:  self.player2.is_moving_left = down
+            if event.key == pygame.K_RIGHT: self.player2.is_moving_right = down
+        if not down:
+            return
+
+        if event.key == pygame.K_ESCAPE:
+            self.handle_escape()
+        elif self.state == "level":                                         # flip level pages
+            if event.key == pygame.K_RIGHT: self.level_screen.current_screen += 1
+            if event.key == pygame.K_LEFT:  self.level_screen.current_screen -= 1
+
+    def handle_escape(self):                                                # (playing <-> end screen) -> level screen -> menu -> quit
+        if self.state == "menu":                                            # menu -> quit
+            self.is_running = False
+        elif self.state == "playing":                                       # playing -> paused
+            self.end_screen.open("PAUSED")
+            self.state = "end"
+            sounds.play("endlevel")
+        elif self.state == "end" and self.gates.ticks > 0:                 # paused -> playing
+            self.go_forward("playing")
+        elif self.state == "end":                                          # level complete -> level screen
+            self.go_back("level")
+        elif self.state == "level" and self.mode == "host":                 # host leaves the party
+            self.leave_party()
+            self.go_back("menu")
+        elif self.state == "hosting":                                       # stop waiting for player 2
+            self.leave_party()
+            self.go_back("party")
+        else:                                                               # level screen / party screen -> menu
+            self.go_back("menu")
+
+    def handle_click(self, pos):                                            # only real button presses make a sound
+        if self.state == "menu":
+            if self.menu.play_button.is_clicked(pos):
+                self.go_forward("level")
+            elif self.menu.party_button.is_clicked(pos):
+                self.go_forward("party")
+
+        elif self.state == "party":
+            if self.party_screen.create_party_button.is_clicked(pos):
+                self.net = Network(); self.net.host()
+                self.my_ip = self.net.get_my_ip()
+                self.mode = "host"
+                self.player2.remote = True
+                self.go_forward("hosting")
+            elif self.party_screen.join_party_button.is_clicked(pos):
+                self.ip_text = ""; self.join_message = ""
+                self.go_forward("joining")
+
+        elif self.state == "level":
+            level_num = self.level_screen.get_clicked_level(pos)
+            if level_num is not None:
+                self.load_level(level_num - 1)                              # level numbers start at 1, indexes at 0
+                self.go_forward("playing")
+
+        elif self.state == "end":
+            button = self.end_screen.get_clicked_button(pos)
+            if button == "next":
+                self.load_level(self.level_index + 1)
+                self.go_forward("playing")
+            elif button == "retry":
+                self.reset_level()
+                self.go_forward("playing")
+            elif button == "levels":
+                self.go_back("level")
 
     def update(self):
         if self.net and self.net.other: self.update_network()
@@ -564,6 +631,7 @@ class Game:
             if self.gates.ticks <= 0:
                 self.end_screen.open("LEVEL COMPLETE")
                 self.state = "end"
+                sounds.play("endlevel")
         elif self.state == "level":
             self.level_screen.draw_screen()
         elif self.state == "end":
@@ -572,7 +640,7 @@ class Game:
             self.party_screen.draw()
         elif self.state == "hosting":
             draw_lines(["WAITING FOR PLAYER 2...", f"Your IP: {self.my_ip}", "ESC to cancel"])
-            if self.net.check_for_player(): self.state = "level"
+            if self.net.check_for_player(): self.go_forward("level")         # player 2 joined
         elif self.state == "joining":
             draw_lines(["TYPE THE HOST'S IP:", self.ip_text + "_", self.join_message, "ENTER to join     ESC to go back"])
         elif self.state == "client":
@@ -598,14 +666,13 @@ class Printables:
             if simulate: player.update(platforms.rects, score, kill_platforms.rects,gates)
             player.draw()     
 #---------------------------------------------------------------------------------------------------------------------
-class Sounds:
-    pass
-#---------------------------------------------------------------------------------------------------------------------
 game = Game()
 while game.is_running:
+    sounds.update_music()
     game.handle_events()
     game.update()
     pygame.display.update()
     clock.tick(101)
 if game.net: game.net.close()
+pygame.mixer.quit()
 pygame.quit()
