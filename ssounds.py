@@ -21,7 +21,7 @@ class Sounds:
 
     def update_music(self):
         if self.music_on and not pygame.mixer.music.get_busy():
-            randnum = random.randint(25)
+            randnum = random.randint(0,25)
             pygame.mixer.music.load(random.choice(self.SCARE) if randnum in [23, 12] else random.choice(self.MUSIC))
             pygame.mixer.music.play()
 
