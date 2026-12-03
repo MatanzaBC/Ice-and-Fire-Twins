@@ -5,7 +5,7 @@ import socket, select, json, time
 import random
 #---------------------------------------------------------------------------------------------------------------------
 pygame.init()
-screen = pygame.display.set_mode((SCREENWIDTH, SCREENHEIGHT)) #,pygame.SCALED | pygame.FULLSCREEN)
+screen = pygame.display.set_mode((SCREENWIDTH, SCREENHEIGHT),pygame.SCALED | pygame.FULLSCREEN) #
 clock = pygame.time.Clock()
 pygame.mouse.set_visible(False)
 pygame.event.set_grab(False)
