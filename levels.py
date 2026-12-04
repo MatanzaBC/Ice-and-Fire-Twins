@@ -65,8 +65,8 @@ LEVELS = [
             (SCREENWIDTH - 50, 550, 50, 150), 0,
         ],
         "gates": [
-            [(40, 40, 80, 120), "animations/blue door.jpeg"],
-            [(SCREENWIDTH - 80, 40, 80, 120), "animations/red door.jpeg"],
+            [(40, 0, 80, 100), "animations/blue door.jpeg"],
+            [(SCREENWIDTH - 80, 0, 80, 100), "animations/red door.jpeg"],
         ],
         "gates timer pos": (100, 325, 200, 20),
     },
@@ -91,7 +91,7 @@ LEVELS = [
             (950, 650, 200, 50),
             (460, 590, 90, 50),
             (680, 490, 100, 50),            
-            (460, 690, 90, 50),
+            (690, 690, 90, 50),
 
         ],
         "coins": [
@@ -101,6 +101,10 @@ LEVELS = [
             (1000, 750),
             (1000, 600),
             (1180, 300),
+            (10, 750),
+            (60, 750),
+            (110, 750),
+            (160, 750),
         ],
         "score pos": (500, 265),
         "kill platforms": [
@@ -111,11 +115,11 @@ LEVELS = [
             (1230, 540, 50, 10), 0,
             (1230, 340, 50, 10), 0,
             (1200, 340, 30, 10), 0,
-            (980, 450, 50, 10), 0,
+            (980, 440, 50, 10), 0,
         ],
         "gates": [
-            [(40, 90, 40, 60), "animations/blue door.jpeg"],
-            [(SCREENWIDTH - 250, 190, 40, 60), "animations/red door.jpeg"],
+            [(40, 50, 70, 100), "animations/blue door.jpeg"],
+            [(SCREENWIDTH - 250, 150, 70, 100), "animations/red door.jpeg"],
         ],
         "gates timer pos": (100, 325, 200, 20),
     },
