@@ -369,8 +369,11 @@ class Gates:
 #---------------------------------------------------------------------------------------------------------------------
 class Score:
     def __init__(self):
-        self.coin_height = 50
-        self.coin_width = 25
+        self.coin_frame = 1
+        self.coin_frame_lim = 30
+        img = pygame.image.load(f"animations/COIN_FIRE/Bronze_{self.coin_frame}.png").convert_alpha()                                   #convert_alpha makes it much faster to draw
+        self.scale = 0.25
+        self.image = pygame.transform.scale(img, (int(img.get_width()*self.scale), int(img.get_height()*self.scale)))
         self.coin_value = 25
         self.score = 0
         self.collected_by_level = {}
@@ -399,7 +402,7 @@ class Score:
     def draw_coins(self):
         for rectangle in self.coins:
             if rectangle not in self.collected_coins:
-                pygame.draw.rect(screen, (40, 190, 10), rectangle)
+                screen.blit(self.image, rectangle)
 
     def print_score(self, level):
         text = self.font.render(f"SCORE: {self.score}", True, (255, 255, 255))
