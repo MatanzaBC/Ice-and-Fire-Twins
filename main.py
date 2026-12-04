@@ -19,6 +19,10 @@ def draw_lines(lines, fill=True):
         text = font.render(line, True, (255, 255, 255))
         screen.blit(text, text.get_rect(center=(SCREENWIDTH // 2, SCREENHEIGHT // 2 - 50 + i * 60)))
 #---------------------------------------------------------------------------------------------------------------------
+class DevMode:
+    def __init__(self):
+        self.state = True
+#---------------------------------------------------------------------------------------------------------------------
 class Network:
     def __init__(self):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
