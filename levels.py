@@ -18,10 +18,10 @@ LEVELS = [
             (700, 100, 580, 20),
         ],
         "coins": [
-            (0, 650, "Bronze"),
-            (487, 400, "Silver"),
-            (187, 275, "Bronze"),
-            (487, 150, "Silver"),
+            (15, 675, "Bronze"),
+            (502, 425, "Silver"),
+            (202, 300, "Bronze"),
+            (502, 175, "Silver"),
         ],
         "score pos": (550, 725),
         "kill platforms": [],
@@ -51,7 +51,7 @@ LEVELS = [
             (625, 0, 30, SCREENHEIGHT),
         ],
         "coins": [
-            (300, 450),
+            (315, 475, "Bronze"),
         ],
         "score pos": (640, 625),
         "kill platforms": [
@@ -95,16 +95,16 @@ LEVELS = [
 
         ],
         "coins": [
-            (523, 340),
-            (1100, 50),
-            (1000, 50),
-            (1000, 750),
-            (1000, 600),
-            (1180, 300),
-            (10, 750),
-            (60, 750),
-            (110, 750),
-            (160, 750),
+            (538, 365, "Bronze"),
+            (1115, 75, "Bronze"),
+            (1015, 75, "Bronze"),
+            (1015, 775, "Bronze"),
+            (1015, 625, "Bronze"),
+            (1195, 325, "Bronze"),
+            (25, 775, "Bronze"),
+            (75, 775, "Bronze"),
+            (125, 775, "Bronze"),
+            (175, 775, "Bronze"),
         ],
         "score pos": (500, 265),
         "kill platforms": [
@@ -140,14 +140,14 @@ LEVELS = [
             (SCREENWIDTH - 200,550, 200,50),
         ],
         "coins": [
-            (130, 750),
-            (SCREENWIDTH-180, 750),
-            (600, 600),
-            (680, 600),
-            (600, 480),
-            (680, 480),
-            (600, 360),
-            (680, 360),
+            (145, 775, "Bronze"),
+            (SCREENWIDTH-165, 775, "Bronze"),
+            (615, 625, "Bronze"),
+            (695, 625, "Bronze"),
+            (615, 505, "Bronze"),
+            (695, 505, "Bronze"),
+            (615, 385, "Bronze"),
+            (695, 385, "Bronze"),
         ],
         "score pos": (200, 75),
         "kill platforms": [
@@ -180,6 +180,5 @@ LEVELS = [
             [(SCREENWIDTH - 300, SCREENHEIGHT - 300, 300, 300), "animations/red door.jpeg"],
         ],
         "gates timer pos": (100, 325, 200, 20),
-    },
-
+    }
 ]

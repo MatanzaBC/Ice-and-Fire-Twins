@@ -319,7 +319,7 @@ class Platforms:
     def draw_platforms(self):
         for rectangle in self.rects:
             pygame.draw.rect(screen, (0, 0, 0), rectangle)
-#---------------------------------------------------------------------------------------------------------------------
+#---------------------------------------------------------------------------------------------------------------------    
 class KillPlatforms:
     def __init__(self, level):
         self.kill_platforms = level["kill platforms"]
@@ -378,12 +378,22 @@ class Score:
         self.collected_coins = []
         self.font = pygame.font.SysFont(None, 48)
         self.rectcolour = []
+        self.scale = 0.05
+        self.frames = {}                                                                 # {"Bronze": [30 images], "Silver": [30 images]}
+        for colour, folder in (("Bronze", "FIRE"), ("Silver", "ICE")):                   # loaded ONCE here, not every frame
+            self.frames[colour] = []
+            for n in range(1, 31):
+                img = pygame.image.load(f"animations/COIN_{folder}/{colour}_{n}.png").convert_alpha()
+                size = (int(img.get_width() * self.scale), int(img.get_height() * self.scale))
+                self.frames[colour].append(pygame.transform.scale(img, size))
 
     def set_level(self, level, level_index):
-        self.coins = [pygame.Rect(x, y, 30, 50) for x, y, z in level["coins"]]
-        self.coin_colours = [z for x, y, z in level["coins"]]                           # fresh list, not appended
-        self.cframes = [random.randint(1, 30) for _ in self.coins]                       # fresh list too
-        self.rectcolour = list(zip(self.coins, self.coin_colours))                       # list can be looped many times
+        self.coins = [pygame.Rect(0, 0, 30, 50) for x, y, z in level["coins"]]
+        for coin, (x, y, z) in zip(self.coins, level["coins"]):
+            coin.center = (x, y)                                                         # levels.py position = centre of the coin
+        self.coin_colours = [z for x, y, z in level["coins"]]
+        self.cframes = [random.randint(1, 30) for _ in self.coins]
+        self.rectcolour = list(zip(self.coins, self.coin_colours))
         self.collected_coins = self.collected_by_level.setdefault(level_index, [])
 
     def reset(self):
@@ -402,13 +412,11 @@ class Score:
 
     def draw_coins(self):
         for index, rectangle in enumerate(self.coins):
-            img = pygame.image.load(f"animations/COIN_{"FIRE" if self.coin_colours[index] == "Bronze" else "ICE"}/{self.coin_colours[index]}_{int(round(self.cframes[index]))}.png").convert_alpha()
-            self.scale = 0.05
-            self.image = pygame.transform.scale(img, (int(img.get_width()*self.scale), int(img.get_height()*self.scale)))
+            image = self.frames[self.coin_colours[index]][int(round(self.cframes[index])) - 1]   # frame 1-30 -> list index 0-29
             self.cframes[index] += 0.1
-            self.cframes[index] = 1 if self.cframes[index] >=30 else self.cframes[index]
+            if self.cframes[index] >= 30: self.cframes[index] = 1
             if rectangle not in self.collected_coins:
-                screen.blit(self.image, rectangle)
+                screen.blit(image, image.get_rect(center=rectangle.center))   # picture centred on the hitbox
 
     def print_score(self, level):
         text = self.font.render(f"SCORE: {self.score}", True, (255, 255, 255))
