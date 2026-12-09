@@ -2,7 +2,7 @@ SCREENWIDTH, SCREENHEIGHT = 1280, 800
 BLUE = (0, 0, 255)
 RED = (255, 0, 0)
 # kill platform colours: 0 = blue (kills red), 1 = red (kills blue), 2 = green (kills both)
-
+# moving platforms: axis 1 = up/down, axis 2 = left right
 LEVELS = [
     {  # ---------------------------------------------------------------- Level 1
         "name": "Level 1",

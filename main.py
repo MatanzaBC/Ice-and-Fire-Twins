@@ -121,11 +121,11 @@ class Player:
         for rect in platforms:
             if rect.colliderect(feet):
                 return rect
-            
+
     def is_touching_coin(self, coins):
-        for coin_rect in coins.coins:
+        for coin_rect, colour in coins.rectcolour:
             if coin_rect.colliderect(self.rect) and coin_rect not in coins.collected_coins:
-                return coin_rect
+                if ["Silver", "Bronze"][self.player_num] == colour: return coin_rect
 
     def is_adjacent(self, rect1, rect2, colour):
         if rect1.inflate(2,2).colliderect(rect2):
@@ -143,7 +143,7 @@ class Player:
     def move(self, platforms):                                                              #physics: keys, gravity, walls and floors
         if self.is_moving_left: self.dx -= self.accel                                       #movement physics based on keys
         if self.is_moving_right: self.dx += self.accel
-            
+
         if self.is_moving_left == self.is_moving_right:                                     #movement when both keys or no keys (cancel out)
             if self.dx > 0:
                 self.dx = max(0, self.dx - self.friction)
@@ -176,19 +176,19 @@ class Player:
 
         grounded = self.is_on_platform(platforms)
         self.is_in_air = grounded is None
-        if grounded and self.dy > 0:          
+        if grounded and self.dy > 0:
             self.dy = 0
             self.rect.bottom = grounded.top
             self.y = float(self.rect.bottom)
 
     def interact(self, coins, kill_platforms, gates):                                       #coins, kill platforms and gates (online- only the host does it)
-        if rect:= self.is_touching_coin(coins):                                             
+        if rect:= self.is_touching_coin(coins):
             coins.collect_coin(rect)
 
-        for plat_rect, colour in kill_platforms:                                            
+        for plat_rect, colour in kill_platforms:
             self.is_adjacent(self.rect, plat_rect, colour)
 
-        gates.players_in_rect[self.player_num] = self.rect.colliderect(gates.gates_rects[self.player_num][0]) 
+        gates.players_in_rect[self.player_num] = self.rect.colliderect(gates.gates_rects[self.player_num][0])
 
     def draw(self):
         if self.visible:
@@ -377,14 +377,14 @@ class Score:
         self.cframes = []
         self.collected_coins = []
         self.font = pygame.font.SysFont(None, 48)
+        self.rectcolour = []
 
     def set_level(self, level, level_index):
         self.coins = [pygame.Rect(x, y, 30, 50) for x, y, z in level["coins"]]
-        for x,y,z in level["coins"]:
-            self.coin_colours.append(z)
+        self.coin_colours = [z for x, y, z in level["coins"]]                           # fresh list, not appended
+        self.cframes = [random.randint(1, 30) for _ in self.coins]                       # fresh list too
+        self.rectcolour = list(zip(self.coins, self.coin_colours))                       # list can be looped many times
         self.collected_coins = self.collected_by_level.setdefault(level_index, [])
-        for i in range(len(self.coins)):
-            self.cframes.append(random.randint(1,30))
 
     def reset(self):
         self.score = 0
@@ -471,6 +471,14 @@ class Game:
         self.player2.is_moving_left = self.player2.is_moving_right = False
         self.player2.remote = False
 
+    def play_host_change_sound(self, old, new):                             # client copies the host's sounds
+        if new == "end" and old == "playing":
+            sounds.play("endlevel")
+        elif new == "playing":
+            sounds.play("opendoor")
+        elif new == "level":
+            sounds.play("closedoor")
+
     def update_network(self):                                               # run every frame when online
         try:
             if self.mode == "host":
@@ -489,7 +497,10 @@ class Game:
             elif self.mode == "client":
                 game_data = self.net.receive()
                 if game_data and "state" in game_data:
+                    old_state = self.host_state
                     self.host_state = game_data["state"]
+                    if self.host_state != old_state:
+                        self.play_host_change_sound(old_state, self.host_state)
                     if game_data["round"] != self.host_round:
                         self.host_round = game_data["round"]
                         self.load_level(game_data["level"])
@@ -507,6 +518,7 @@ class Game:
                 self.net.send({"x": round(self.player2.x), "y": round(self.player2.y), "round": self.host_round})
         except OSError:                                                     # connection lost
             self.leave_party()
+            sounds.play("closedoor")
 
     def go_forward(self, state):                                            # step closer to playing
         self.state = state
@@ -558,6 +570,7 @@ class Game:
                 self.net.close()
                 self.net = None
                 self.join_message = "Couldn't connect, check the IP"
+                sounds.play("closedoor")                                    # failed join
         elif event.unicode in list("0123456789."):
             self.ip_text += event.unicode
 
@@ -667,7 +680,6 @@ class Game:
 class Printables:
     def draw(self, level, bg, platforms, kill_platforms, score, players, gates, simulate=True):   #simulate=False on client, host does physics
         # order of printables = bg, plat, gates, kill plat, score, players
-        
         screen.blit(bg, (0, 0)) if level["bg_type"] == "file" else screen.fill(bg)
         platforms.draw_platforms()
         gates.draw_gates()
@@ -677,7 +689,7 @@ class Printables:
         gates.print_time(level, simulate)
         for player in players:
             if simulate: player.update(platforms.rects, score, kill_platforms.rects,gates)
-            player.draw()     
+            player.draw()
 #---------------------------------------------------------------------------------------------------------------------
 game = Game()
 while game.is_running:
