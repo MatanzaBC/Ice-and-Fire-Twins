@@ -369,21 +369,22 @@ class Gates:
 #---------------------------------------------------------------------------------------------------------------------
 class Score:
     def __init__(self):
-        self.coin_frame = 1
-        self.coin_frame_lim = 30
-        img = pygame.image.load(f"animations/COIN_FIRE/Bronze_{self.coin_frame}.png").convert_alpha()                                   #convert_alpha makes it much faster to draw
-        self.scale = 0.25
-        self.image = pygame.transform.scale(img, (int(img.get_width()*self.scale), int(img.get_height()*self.scale)))
         self.coin_value = 25
         self.score = 0
         self.collected_by_level = {}
         self.coins = []
+        self.coin_colours = []
+        self.cframes = []
         self.collected_coins = []
         self.font = pygame.font.SysFont(None, 48)
 
     def set_level(self, level, level_index):
-        self.coins = [pygame.Rect(x, y, self.coin_width, self.coin_height) for x, y in level["coins"]]
+        self.coins = [pygame.Rect(x, y, 30, 50) for x, y, z in level["coins"]]
+        for x,y,z in level["coins"]:
+            self.coin_colours.append(z)
         self.collected_coins = self.collected_by_level.setdefault(level_index, [])
+        for i in range(len(self.coins)):
+            self.cframes.append(random.randint(1,30))
 
     def reset(self):
         self.score = 0
@@ -400,7 +401,12 @@ class Score:
             self.score += self.coin_value
 
     def draw_coins(self):
-        for rectangle in self.coins:
+        for index, rectangle in enumerate(self.coins):
+            img = pygame.image.load(f"animations/COIN_{"FIRE" if self.coin_colours[index] == "Bronze" else "ICE"}/{self.coin_colours[index]}_{int(round(self.cframes[index]))}.png").convert_alpha()
+            self.scale = 0.05
+            self.image = pygame.transform.scale(img, (int(img.get_width()*self.scale), int(img.get_height()*self.scale)))
+            self.cframes[index] += 0.1
+            self.cframes[index] = 1 if self.cframes[index] >=30 else self.cframes[index]
             if rectangle not in self.collected_coins:
                 screen.blit(self.image, rectangle)
 
