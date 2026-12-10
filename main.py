@@ -141,6 +141,21 @@ class Player:
         self.interact(coins, kill_platforms, gates)
 
     def move(self, platforms):                                                              #physics: keys, gravity, walls and floors
+        for p in platforms:
+            if self.rect.colliderect(p):
+                overlap = self.rect.clip(p)
+                if overlap.width < overlap.height:
+                    if self.rect.centerx < p.centerx: self.rect.right = p.left
+                    else: self.rect.left = p.right
+                    self.x = float(self.rect.left)
+                elif self.rect.centery < p.centery:
+                    self.rect.bottom = p.top
+                    self.y = float(self.rect.bottom)
+                else:
+                    self.rect.top = p.bottom
+                    self.y = float(self.rect.bottom)
+                    self.dy = max(self.dy, 0)
+
         if self.is_moving_left: self.dx -= self.accel                                       #movement physics based on keys
         if self.is_moving_right: self.dx += self.accel
 
@@ -307,17 +322,31 @@ class EndScreen:
 #---------------------------------------------------------------------------------------------------------------------
 class Platforms:
     def __init__(self, level):
+        self.platform_moving = [None, None, None, None]
         walls = [
             pygame.Rect(-20, -10, 20, SCREENHEIGHT+20),           # left
             pygame.Rect(-10, SCREENHEIGHT, SCREENWIDTH+20, 20),   # bottom
             pygame.Rect(SCREENWIDTH, -10, 20, SCREENHEIGHT+20),   # right
             pygame.Rect(-10, -20, SCREENWIDTH+20, 20),            # top
         ]
-        level_rects = [pygame.Rect(*p) for p in level["platforms"]]
+        level_rects = []
+        for platform in level["platforms"]:
+            level_rects.append(pygame.Rect(*platform[0:4]))
+            self.platform_moving.append(list(platform[4:8]) + [platform[1] if platform[6] == "updown" else platform[0], 1] if len(platform) == 8 else None) 
+            #min,max,direction (updown/leftright), time
         self.rects = walls + level_rects
 
     def draw_platforms(self):
-        for rectangle in self.rects:
+        for index,rectangle in enumerate(self.rects):
+            if (id:=self.platform_moving[index]) != None:
+                pixelsToMove = ((id[1]-id[0])/id[3])/101
+                id[4] += pixelsToMove * id[5]
+                if id[4] >= id[1]: id[4], id[5] = id[1], -1
+                elif id[4] <= id[0]: id[4], id[5] = id[0], 1
+                if id[2] == "updown":
+                    rectangle.y = round(id[4])
+                else:
+                    rectangle.x = round(id[4])
             pygame.draw.rect(screen, (0, 0, 0), rectangle)
 #---------------------------------------------------------------------------------------------------------------------    
 class KillPlatforms:
@@ -501,6 +530,7 @@ class Game:
                     "score": self.score.score,
                     "coins": [i for i, coin in enumerate(self.score.coins) if coin in self.score.collected_coins],
                     "ticks": self.gates.ticks,
+                    "platforms": [id[4:6] for id in self.platforms.platform_moving if id],
                 })
             elif self.mode == "client":
                 game_data = self.net.receive()
@@ -516,6 +546,9 @@ class Game:
                     self.score.score = game_data["score"]
                     self.score.collected_coins[:] = [self.score.coins[i] for i in game_data["coins"]]
                     self.gates.ticks = game_data["ticks"]
+                    moving = [id for id in self.platforms.platform_moving if id]
+                    for id, (pos, way) in zip(moving, game_data.get("platforms", [])):
+                        id[4], id[5] = pos, way
 
                 if self.host_state == "playing":
                     keys = pygame.key.get_pressed()
