@@ -264,6 +264,90 @@ Error detection and recovery
 User Interface:
 
 Multiple screens with smooth transitions
+
+
+Imports and Initialization:
+
+Imports necessary modules: pygame for the game, socket, select, json, time for networking, and random for some coin animation.
+Constants and Global Variables:
+
+SCREENWIDTH and SCREENHEIGHT are set to the current screen dimensions, with the option for fullscreen and scaling.
+font is defined for rendering text.
+DevMode Class:
+
+This class is initialized with state set to True. However, the code does not show any methods that use this state, so it might be incomplete or unused.
+Network Class:
+
+This class handles the networking aspects of the game using UDP sockets.
+host(): binds the socket to a port.
+get_my_ip(): retrieves the local IP address (for hosting).
+check_for_player(): checks if there’s any data from the other player (used by the host to wait for a client).
+join(ip): attempts to connect to a server at the given IP (used by the client).
+send(data): sends a JSON-serialized message to the other player.
+receive(): receives a message from the other player, with a timeout if not received.
+close(): closes the socket.
+Player Class:
+
+Represents a player in the game with position, movement, and image.
+spawn(x, y): sets the player’s initial position.
+jump(): sets the vertical velocity to jump.
+is_on_platform(platforms): checks if the player is on a platform.
+is_touching_coin(coins): checks if the player is touching a coin.
+is_adjacent(rect1, rect2, colour): checks adjacency with a platform or gate and handles interaction (like resetting the level).
+update(platforms, coins, kill_platforms, gates): updates the player’s position based on movement and collisions.
+draw(): draws the player if visible.
+Button Class:
+
+Creates buttons for the UI, with hover effects and sound.
+MainScreen Class:
+
+Displays the main menu with two buttons: “PLAY” and “ONLINE”.
+LevelScreen Class:
+
+Displays a grid of level buttons. It handles pagination and button drawing.
+EndScreen Class:
+
+Shows when a level is completed. Has buttons for next level, retry, and going back to level selection.
+Platforms Class:
+- Represents the platforms in the level. It can handle moving platforms.
+- draw_platforms(): draws the platforms, updating the moving ones.
+
+KillPlatforms Class:
+- Represents platforms that are lethal (kill platforms) and draws them with different colors.
+
+Gates Class:
+- Manages gates that are part of the level, which might require both players to be in to trigger an event.
+- update_ticks(): updates the timer for the gate event.
+- draw_gates(): draws the gates (images) and updates their positions if moving.
+- print_time(level, simulate=True): prints the remaining time in the gate.
+
+Score Class:
+- Manages the score, coin collection, and animation.
+- set_level(level, level_index): sets up the coins for the level.
+- reset(): resets the score for the game.
+- reset_level(): resets the score for the current level.
+- collect_coin(rect): adds a coin to the collected list.
+- draw_coins(): draws the coins with their animation frames.
+
+PartyScreen Class:
+- Menu for online play, with buttons to create or join a party.
+
+Game Class:
+- This is the main class that coordinates everything.
+- __init__: initializes the game state, players, and various screens.
+- load_level(index): loads a level by index, setting up the level data, platforms, etc.
+- reset_level(): resets the current level.
+- leave_party(): disconnects from online play.
+- play_host_change_sound(old, new): plays a sound when the host changes the state (like entering/leaving a gate).
+- update_network(): handles sending and receiving data in online mode.
+- go_forward(state): transitions to a more advanced state (like from menu to level).
+- go_back(state): transitions to a less advanced state (like from playing to end screen).
+- handle_events(): processes events, including keyboard and mouse, and handles the different states.
+- handle_click(pos): handles mouse clicks in the different states.
+- update(): updates the game state and triggers drawing in the appropriate state.
+
+Printables Class:
+- A helper class to draw various elements (background, platforms, score, etc.) during gameplay.
 Interactive buttons with visual feedback
 Clear visual hierarchy
 The code demonstrates a solid understanding of game architecture, physics simulation, and network programming, creating a comprehensive platform game experience with both local and online multiplayer options.
