@@ -53,7 +53,6 @@ LEVELS = [
             (625, 0, 30, SCREENHEIGHT),
         ],
         "coins": [
-            (315, 475, "Silver"),
             (85, 675, "Silver"),
             (85, 475, "Silver"),
             (85, 275, "Silver"),
@@ -159,6 +158,11 @@ LEVELS = [
             (695, 625, "Bronze"),
             (695, 505, "Bronze"),
             (695, 385, "Bronze"),
+
+            (20, 510, "Silver"),
+            (20, 255, "Silver"),
+            (SCREENWIDTH-70, 510, "Bronze"),
+            (SCREENWIDTH-70, 255, "Bronze"),
         ],
         "score pos": (150, 125),
         "kill platforms": [],
